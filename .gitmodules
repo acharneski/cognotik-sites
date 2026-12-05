@@ -19,3 +19,27 @@
 [submodule "acharneski"]
 	path = acharneski
 	url = https://github.com/acharneski/acharneski.git
+[submodule "essays"]
+	path = essays
+	url = https://github.com/acharneski/essays.git
+[submodule "ohio-family.lawyer"]
+	path = ohio-family.lawyer
+	url = https://github.com/acharneski/ohio-family.lawyer.git
+[submodule "Fractal-Thought-Engine"]
+	path = Fractal-Thought-Engine
+	url = https://github.com/SimiaCryptus/Fractal-Thought-Engine.git
+[submodule "QQN/qqn-jax"]
+	path = QQN/qqn-jax
+	url = https://github.com/SimiaCryptus/qqn-jax.git
+[submodule "QQN/qqn-tf"]
+	path = QQN/qqn-tf
+	url = https://github.com/SimiaCryptus/qqn-tf.git
+[submodule "QQN/qqn-torch"]
+	path = QQN/qqn-torch
+	url = https://github.com/SimiaCryptus/qqn-torch.git
+[submodule "QQN/qqn-optimizer"]
+	path = QQN/qqn-optimizer
+	url = https://github.com/SimiaCryptus/qqn-optimizer.git
+[submodule "QQN/qqn-llm"]
+	path = QQN/qqn-llm
+	url = https://github.com/acharneski/qqn-llm.git

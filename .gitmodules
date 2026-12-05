@@ -1,0 +1,21 @@
+[submodule "Tools"]
+	path = Tools
+	url = https://github.com/SimiaCryptus/Tools.git
+[submodule "Games"]
+	path = Games
+	url = https://github.com/SimiaCryptus/Games.git
+[submodule "Math"]
+	path = Math
+	url = https://github.com/SimiaCryptus/Math.git
+[submodule "simiacrypt.us"]
+	path = simiacrypt.us
+	url = https://github.com/SimiaCryptus/simiacrypt.us.git
+[submodule "blog.simiacryptus.com"]
+	path = blog.simiacryptus.com
+	url = https://github.com/SimiaCryptus/blog.simiacryptus.com.git
+[submodule "simiacryptus.github"]
+	path = simiacryptus.github
+	url = https://github.com/SimiaCryptus/.github.git
+[submodule "acharneski"]
+	path = acharneski
+	url = https://github.com/acharneski/acharneski.git

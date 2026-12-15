@@ -22,12 +22,6 @@
 [submodule "essays"]
 	path = essays
 	url = https://github.com/acharneski/essays.git
-[submodule "ohio-family.lawyer"]
-	path = ohio-family.lawyer
-	url = https://github.com/acharneski/ohio-family.lawyer.git
-[submodule "Fractal-Thought-Engine"]
-	path = Fractal-Thought-Engine
-	url = https://github.com/SimiaCryptus/Fractal-Thought-Engine.git
 [submodule "QQN/qqn-jax"]
 	path = QQN/qqn-jax
 	url = https://github.com/SimiaCryptus/qqn-jax.git

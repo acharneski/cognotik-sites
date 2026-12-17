@@ -1,0 +1,32 @@
+{
+  "name": "cognotik-sites",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Uberrepo orchestrator for the Cognotik Web Ring (Games, Math, Tools, Essays)",
+  "scripts": {
+    "status": "node scripts/sites-cli.mjs status",
+    "sync-ring": "node scripts/sites-cli.mjs sync-ring",
+    "build": "node scripts/sites-cli.mjs build",
+    "build:parallel": "node scripts/sites-cli.mjs build --parallel",
+    "build:games": "node scripts/sites-cli.mjs build games",
+    "build:math": "node scripts/sites-cli.mjs build math",
+    "build:tools": "node scripts/sites-cli.mjs build tools",
+    "build:essays": "node scripts/sites-cli.mjs build essays",
+    "validate": "node scripts/sites-cli.mjs validate",
+    "validate:full": "node scripts/sites-cli.mjs validate --full",
+    "validate:games": "node scripts/sites-cli.mjs validate games",
+    "validate:math": "node scripts/sites-cli.mjs validate math",
+    "validate:tools": "node scripts/sites-cli.mjs validate tools",
+    "validate:essays": "node scripts/sites-cli.mjs validate essays",
+    "deploy": "node scripts/sites-cli.mjs deploy",
+    "deploy:dry": "node scripts/sites-cli.mjs deploy --dry-run",
+    "deploy:games": "node scripts/sites-cli.mjs deploy games",
+    "deploy:math": "node scripts/sites-cli.mjs deploy math",
+    "deploy:tools": "node scripts/sites-cli.mjs deploy tools",
+    "deploy:essays": "node scripts/sites-cli.mjs deploy essays"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}

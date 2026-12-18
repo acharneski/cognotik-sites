@@ -264,14 +264,14 @@ function checkRingIntegrity(sitesToCheck) {
       errors.push(`[${s.id}] Missing index.html`);
     } else {
       const html = fs.readFileSync(indexPath, 'utf8');
-      if (!html.includes('css/cognotik-ring.css')) {
-        errors.push(`[${s.id}] index.html missing stylesheet link css/cognotik-ring.css`);
+      if (!/id="(settingsToggle|settings-toggle)"/.test(html)) {
+        errors.push(`[${s.id}] index.html missing standardized Settings popout toggle`);
       }
-      if (!html.includes('js/cognotik-ring.js')) {
-        errors.push(`[${s.id}] index.html missing script js/cognotik-ring.js`);
+      if (!/id="(aboutToggle|about-toggle)"/.test(html)) {
+        errors.push(`[${s.id}] index.html missing About popout toggle`);
       }
-      if (!html.includes(`data-cognotik-ring="nav" data-ring-current="${s.id}"`)) {
-        errors.push(`[${s.id}] index.html missing nav ring mount for "${s.id}"`);
+      if (html.includes('data-cognotik-ring="nav"')) {
+        errors.push(`[${s.id}] index.html still has redundant header Ring button`);
       }
       for (const u of allUrls) {
         if (!html.includes(u)) {

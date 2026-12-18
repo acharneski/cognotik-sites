@@ -17,13 +17,15 @@ The four sites form a closed navigation loop:
 | **Cognotik Tools** | `⬡` | `Tools/` | [tools.cognotik.com](https://tools.cognotik.com/) | Local-First 3D Workbench | `SimiaCryptus/Tools` |
 | **Cognotik Essays** | `§` | `essays/` | [essays.cognotik.com](https://essays.cognotik.com/) | 3D Library & Idea Constellation | `acharneski/essays` |
 
-### Shared Web Ring Assets
+### Shared Navigation & Web Ring Assets
 
-Each site is deployed independently to its own S3 bucket and carries an identical copy of the shared ring widget:
+All four 3D gateway homepages share a standardized, minimal top bar with consolidated **Settings** (view/layout switcher, colour theme, plus site-specific controls like audio/difficulty on Games) and **About** (share, static directory, sibling ring sites, and GitHub) popout menus.
 
-- `css/cognotik-ring.css` — Theme-reactive styling using each site's `css/themes.css` semantic tokens (`--color-brand`, `--color-surface-1`, `--hud-glass`, `--hud-border`).
-- `js/cognotik-ring.js` — Zero-dependency top-bar switcher (`‹ | ◎ Ring ▾ | ›`) with Previous/Next links, all-sites popover, and random sibling jumper.
-- Static SEO companion/article pages (`companion/**` and `articles/**`) include a semantic `<nav class="cognotik-ring-footer">` bar in every footer and unified `Organization.sameAs` JSON-LD on each homepage.
+Each site is deployed independently to its own S3 bucket and carries an identical copy of the shared ring assets:
+
+- `css/cognotik-ring.css` — Theme-reactive styling for the static `<nav class="cognotik-ring-footer">` web ring bar rendered in every companion/article page footer.
+- `js/cognotik-ring.js` — Shared ring metadata (`window.CognotikRing.SITES`) and optional progressive-enhancement helper.
+- Unified `Organization.sameAs` JSON-LD and sibling links in every homepage's **About** menu and static companion/article page navbars & footers.
 
 Whenever you edit `css/cognotik-ring.css` or `js/cognotik-ring.js` in one site (default source: `Games/`), propagate it to all four sites with:
 

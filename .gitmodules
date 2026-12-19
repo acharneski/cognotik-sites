@@ -37,6 +37,3 @@
 [submodule "QQN/qqn-llm"]
 	path = QQN/qqn-llm
 	url = https://github.com/acharneski/qqn-llm.git
-[submodule "Fractal-Thought-Engine"]
-	path = Fractal-Thought-Engine
-	url = https://github.com/SimiaCryptus/Fractal-Thought-Engine.git

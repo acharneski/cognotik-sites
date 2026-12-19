@@ -471,7 +471,13 @@ async function cmdValidate(sites, opts) {
     console.log(`${c.green}✔ Web Ring Integrity OK${c.reset}`);
   }
 
-  const getSteps = (s) => (opts.full ? s.fullValidateSteps : s.validateSteps);
+  const mapStep = (step) => {
+    if (opts.autobuildManifest && step.label === 'manifest:build:check') {
+      return { label: 'manifest:build', cmd: 'npm', args: ['run', 'manifest:build'] };
+    }
+    return step;
+  };
+  const getSteps = (s) => (opts.full ? s.fullValidateSteps : s.validateSteps).map(mapStep);
 
   let results;
   if (opts.parallel) {
@@ -502,10 +508,20 @@ async function cmdDeploy(sites, opts) {
       console.error(`${c.red}Aborting deploy: build failed.${c.reset}`);
       return buildCode;
     }
+  } else {
+    console.log(`${c.bold}Auto-building manifests for ${sites.length} site(s):${c.reset} ${sites.map((s) => s.id).join(', ')}`);
+    const manifestStep = [{ label: 'manifest:build', cmd: 'npm', args: ['run', 'manifest:build'] }];
+    for (const s of sites) {
+      const r = await runSiteSteps(s, manifestStep, { parallel: false });
+      if (!r.ok) {
+        console.error(`${c.red}Aborting deploy: manifest build failed for ${s.id}.${c.reset}`);
+        return 1;
+      }
+    }
   }
 
   if (!opts.skipValidate) {
-    const valCode = await cmdValidate(sites, opts);
+    const valCode = await cmdValidate(sites, { ...opts, autobuildManifest: true });
     if (valCode !== 0) {
       console.error(`${c.red}Aborting deploy: validation failed.${c.reset}`);
       return valCode;

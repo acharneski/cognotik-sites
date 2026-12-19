@@ -68,11 +68,10 @@ Per-site shortcuts are also available: `build:games`, `build:math`, `build:tools
 node scripts/sites-cli.mjs build games tools
 ./scripts/validate-all.sh --sites math,essays --continue-on-error
 
-# Deploy without pruning or without CloudFront invalidation
-./scripts/deploy-all.sh essays --no-prune --no-invalidate
-
-# Deploy already-built and validated sites
-./scripts/deploy-all.sh --skip-build --skip-validate
+# Discover and deploy all tracked deploy.sh scripts (continues on error, curates logs)
+./scripts/deploy-all.sh --dry-run
+./scripts/deploy-all.sh --only tools,essays
+./scripts/deploy-all.sh --skip simiacrypt,aol
 
 # Show all flags
 node scripts/sites-cli.mjs --help
@@ -88,7 +87,7 @@ cognotik-sites/
 │   ├── sites-cli.mjs         # Unified Node.js CLI (status, sync-ring, build, validate, deploy)
 │   ├── build-all.sh          # Wrapper → sites-cli.mjs build
 │   ├── validate-all.sh       # Wrapper → sites-cli.mjs validate
-│   └── deploy-all.sh         # Wrapper → sites-cli.mjs deploy
+│   └── deploy-all.sh         # Repo-wide deploy.sh discovery & log-curated runner
 ├── Games/                    # games.cognotik.com (submodule)
 ├── Math/                     # math.cognotik.com (submodule)
 ├── Tools/                    # tools.cognotik.com (submodule)

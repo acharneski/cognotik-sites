@@ -62,7 +62,8 @@ const c = {
 };
 
 const NON_HTML_EXT_RE =
-  /\.(?:md|markdown|mdx|rst|tex|bib|log|yaml|yml|toml|png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff|pdf|zip|gz|tar|tgz|7z|rar|mp3|wav|ogg|flac|mp4|webm|mov|avi|mkv|woff2?|ttf|otf|eot|css|js|mjs|cjs|map|json|xml|rss|atom|txt|csv|tsv|wasm|bin|exe|dmg|apk|deb|rpm|webmanifest|tartlet|ecdc|bpe|stl|obj|glb|gltf|py|rs|ts|tsx|jsx|sh|sql)$/i;
+  /\.(?:md|markdown|mdx|rst|tex|bib|log|yaml|yml|toml|png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff|pdf|zip|gz|tar|tgz|7z|rar|mp3|wav|ogg|flac|mp4|webm|mov|avi|mkv|srt|vtt|woff2?|ttf|otf|eot|css|js|mjs|cjs|map|json|xml|rss|atom|txt|csv|tsv|wasm|bin|exe|dmg|apk|deb|rpm|webmanifest|tartlet|tcad|ecdc|ecar|bpe|stl|obj|glb|gltf|py|rs|ts|tsx|jsx|sh|sql)$/i;
+const NON_HTML_BASENAME_RE = /\/(?:LICENSE|COPYING|NOTICE|AUTHORS|CHANGELOG|README|Makefile|Dockerfile)$/i;
 
 function printHelp() {
   console.log(`
@@ -206,6 +207,7 @@ function isHtmlLikeUrl(rawUrl) {
     const u = new URL(rawUrl);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
     if (NON_HTML_EXT_RE.test(u.pathname)) return false;
+    if (NON_HTML_BASENAME_RE.test(u.pathname)) return false;
     return true;
   } catch {
     return false;

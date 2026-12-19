@@ -24,7 +24,10 @@
     "deploy:games": "node scripts/sites-cli.mjs deploy games",
     "deploy:math": "node scripts/sites-cli.mjs deploy math",
     "deploy:tools": "node scripts/sites-cli.mjs deploy tools",
-    "deploy:essays": "node scripts/sites-cli.mjs deploy essays"
+    "deploy:essays": "node scripts/sites-cli.mjs deploy essays",
+    "audit": "node scripts/audit-modules.mjs",
+    "audit:list": "node scripts/audit-modules.mjs --list-only",
+    "audit:offline": "node scripts/audit-modules.mjs --offline"
   },
   "engines": {
     "node": ">=20.11.0"

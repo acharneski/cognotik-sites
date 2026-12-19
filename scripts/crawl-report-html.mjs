@@ -23,8 +23,9 @@ function safeJsonEmbed(data) {
     .replaceAll('\u2029', '\\u2029');
 }
 
-export function renderCrawlHtmlReport(report) {
-  const title = 'Cognotik Site Map & Health Report';
+export function renderCrawlHtmlReport(report, options = {}) {
+  const title = options.title || report.meta?.title || 'Site Doctor — Page-Level Site Map Report';
+  const homeUrl = options.homeUrl || report.meta?.homeUrl || null;
   const embeddedData = safeJsonEmbed(report);
 
   return `<!DOCTYPE html>
@@ -451,6 +452,136 @@ export function renderCrawlHtmlReport(report) {
       font-size: 12px;
     }
 
+    /* Social Preview Card */
+    .social-card {
+      max-width: 520px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .social-card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.91 / 1;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .social-card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: zoom-in;
+      display: block;
+    }
+    .social-card-img-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(11, 15, 23, 0.82);
+      color: #e6edf7;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .social-card-body {
+      padding: 12px 14px;
+    }
+    .social-card-domain {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .social-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+    .social-card-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .social-card-meta {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Network Waterfall Table */
+    .net-wrap {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+    }
+    .net-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      font-family: var(--mono);
+    }
+    .net-table th {
+      position: sticky;
+      top: 0;
+      padding: 6px 8px;
+      font-size: 10.5px;
+      background: var(--bg-elev);
+      z-index: 1;
+    }
+    .net-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+    .net-url-cell {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wf-track {
+      position: relative;
+      width: 150px;
+      height: 10px;
+      background: var(--bg-detail);
+      border-radius: 4px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .wf-bar {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      min-width: 2px;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+    .wf-bar.slow { background: var(--warn); }
+    .wf-bar.err { background: var(--crit); }
+
     /* Lightbox Modal */
     .modal {
       position: fixed;
@@ -500,16 +631,192 @@ export function renderCrawlHtmlReport(report) {
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
     }
+
+    /* Prefix-Grouped Tree Rows */
+    .tree-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .tree-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 11px;
+      cursor: pointer;
+      margin-top: 1px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .tree-toggle:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .tree-leaf-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+      color: var(--text-dim);
+      font-size: 12px;
+      margin-top: 1px;
+    }
+    tr.tree-child-row {
+      background: color-mix(in srgb, var(--bg-detail) 45%, transparent);
+    }
+    .tree-branch-guide {
+      border-left: 2px solid var(--border);
+      padding-left: 10px;
+    }
+
+    /* Three.js 3D Site Map */
+    .graph-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .graph-stage {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: radial-gradient(circle at 50% 45%, #111c33 0%, #070b14 100%);
+      overflow: hidden;
+    }
+    [data-theme="light"] .graph-stage {
+      background: radial-gradient(circle at 50% 45%, #eef4ff 0%, #dbe6f7 100%);
+    }
+    .graph-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .graph-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .graph-label {
+      position: absolute;
+      transform: translate(-50%, -140%);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(11, 15, 23, 0.78);
+      color: #e6edf7;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      white-space: nowrap;
+      transition: opacity 0.12s;
+    }
+    [data-theme="light"] .graph-label {
+      background: rgba(255, 255, 255, 0.88);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+    .graph-hud {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      max-width: calc(100% - 24px);
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: rgba(11, 15, 23, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 11px;
+      pointer-events: auto;
+      user-select: text;
+      -webkit-user-select: text;
+      word-break: break-word;
+      z-index: 15;
+    }
+    .graph-hud.error {
+      border-color: var(--crit);
+      color: #fecaca;
+    }
+    [data-theme="light"] .graph-hud {
+      background: rgba(255, 255, 255, 0.88);
+      color: #334155;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+    .graph-legend {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: rgba(11, 15, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-size: 11px;
+      pointer-events: none;
+    }
+    [data-theme="light"] .graph-legend {
+      background: rgba(255, 255, 255, 0.88);
+      color: #334155;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .graph-tooltip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 300px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(11, 15, 23, 0.94);
+      border: 1px solid var(--accent);
+      color: #e6edf7;
+      font-size: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <div>
-        <h1>Cognotik Site Map &amp; Page Health Report</h1>
+        <h1>${escapeHtml(title)}</h1>
         <div class="subtitle" id="metaSubtitle"></div>
       </div>
       <div class="header-actions">
+        ${homeUrl ? `<a class="btn" href="${escapeHtml(homeUrl)}">← Back to Site Doctor</a>` : ''}
         <button class="btn" id="themeBtn">Toggle Theme</button>
         <button class="btn" id="downloadJsonBtn">Download JSON</button>
       </div>
@@ -520,7 +827,7 @@ export function renderCrawlHtmlReport(report) {
 
     <div class="tabs">
       <button class="btn active" data-tab="pages">Page-Level Map</button>
-      <button class="btn" data-tab="sites">Sites Overview &amp; Link Graph</button>
+      <button class="btn" data-tab="sites">3D Site Map &amp; Sites</button>
     </div>
 
     <div id="pagesView">
@@ -547,6 +854,8 @@ export function renderCrawlHtmlReport(report) {
           <option value="sitedr-issue">Site Doctor Issues</option>
           <option value="healthy">Healthy Only</option>
         </select>
+        <button class="btn" id="expandAllBtn" title="Expand all URL groups">Expand All</button>
+        <button class="btn" id="collapseAllBtn" title="Collapse all URL groups">Collapse All</button>
         <span class="count-label" id="pageCountLabel"></span>
       </div>
 
@@ -568,6 +877,39 @@ export function renderCrawlHtmlReport(report) {
     </div>
 
     <div id="sitesView" style="display:none">
+      <div class="graph-card">
+        <div class="graph-toolbar">
+          <div>
+            <strong>3D Site Map (Three.js)</strong>
+            <span class="muted" style="font-size:12px;margin-left:8px">Solved to maximize node separation while holding related sites at exact distance = 1.0 • Click any node to filter pages</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" id="graphModuleEdges" checked />
+              Include repo-parent links
+            </label>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" id="graphAutoRotate" checked />
+              Auto-rotate
+            </label>
+            <button class="btn" id="graphResolveBtn">Re-solve Layout</button>
+            <button class="btn" id="graphResetCamBtn">Reset Camera</button>
+          </div>
+        </div>
+        <div class="graph-stage" id="graphStage">
+          <canvas class="graph-canvas" id="graphCanvas"></canvas>
+          <div class="graph-labels" id="graphLabels"></div>
+          <div class="graph-tooltip" id="graphTooltip"></div>
+          <div class="graph-hud" id="graphHud">Initializing 3D solver...</div>
+          <div class="graph-legend">
+            <span><span class="legend-dot" style="background:#60a5fa"></span>Webring</span>
+            <span><span class="legend-dot" style="background:#22d3ee"></span>*.cognotik.com</span>
+            <span><span class="legend-dot" style="background:#a78bfa"></span>GitHub Pages</span>
+            <span><span class="legend-dot" style="background:#f87171"></span>Has Errors</span>
+          </div>
+        </div>
+      </div>
+
       <div class="table-wrap" style="margin-bottom:18px">
         <table>
           <thead>
@@ -607,7 +949,114 @@ export function renderCrawlHtmlReport(report) {
       status: 'all',
       expandedUrl: null,
       logFilter: 'all',
+      socialIdx: 0,
+      netFilter: 'all',
+      collapsedNodes: new Set(),
+      treeInitialized: false,
     };
+
+    function normTreeUrl(raw) {
+      return String(raw || '').trim().replace(/\\/+$/, '');
+    }
+
+    function buildPageTree(pages) {
+      const nodesByNorm = new Map();
+      const nodes = [];
+      for (const p of pages) {
+        const norm = normTreeUrl(p.finalUrl);
+        if (nodesByNorm.has(norm)) continue;
+        const node = {
+          page: p,
+          norm,
+          parent: null,
+          children: [],
+          depth: 0,
+          descendantCount: 0,
+          subtreeErrors: 0,
+          subtreeWarnings: 0,
+        };
+        nodesByNorm.set(norm, node);
+        nodes.push(node);
+      }
+
+      // Sort shortest URL first so potential ancestors are always visited before descendants
+      const sortedByLen = [...nodes].sort((a, b) => a.norm.length - b.norm.length || a.norm.localeCompare(b.norm));
+      const roots = [];
+
+      for (const node of sortedByLen) {
+        let bestParent = null;
+        // Walk backwards along '/' and '?' boundaries to find the longest matching ancestor
+        let idx = node.norm.length;
+        while (idx > 8) {
+          const slashIdx = node.norm.lastIndexOf('/', idx - 1);
+          const qIdx = node.norm.lastIndexOf('?', idx - 1);
+          const cut = Math.max(slashIdx, qIdx);
+          if (cut <= 8) break;
+          const cand = node.norm.slice(0, cut);
+          if (nodesByNorm.has(cand) && cand !== node.norm) {
+            bestParent = nodesByNorm.get(cand);
+            break;
+          }
+          idx = cut;
+        }
+
+        if (bestParent) {
+          node.parent = bestParent;
+          bestParent.children.push(node);
+        } else {
+          roots.push(node);
+        }
+      }
+
+      // Preserve original page order within each sibling list
+      const origOrder = new Map(pages.map((p, i) => [normTreeUrl(p.finalUrl), i]));
+      function finalize(node, depth) {
+        node.depth = depth;
+        node.children.sort((a, b) => (origOrder.get(a.norm) ?? 0) - (origOrder.get(b.norm) ?? 0));
+        let desc = 0;
+        let errs = node.page.health.status === 'error' ? 1 : 0;
+        let warns = node.page.health.status === 'warning' ? 1 : 0;
+        for (const ch of node.children) {
+          finalize(ch, depth + 1);
+          desc += 1 + ch.descendantCount;
+          errs += ch.subtreeErrors;
+          warns += ch.subtreeWarnings;
+        }
+        node.descendantCount = desc;
+        node.subtreeErrors = errs;
+        node.subtreeWarnings = warns;
+      }
+
+      roots.sort((a, b) => (origOrder.get(a.norm) ?? 0) - (origOrder.get(b.norm) ?? 0));
+      for (const r of roots) finalize(r, 0);
+
+      // Default: collapse parent nodes initially so the top-level site/section tree is immediately scannable
+      if (!state.treeInitialized) {
+        state.treeInitialized = true;
+        for (const n of nodes) {
+          if (n.children.length > 0) state.collapsedNodes.add(n.norm);
+        }
+      }
+
+      return { roots, nodes };
+    }
+
+    function formatBytes(bytes) {
+      if (bytes == null || isNaN(bytes)) return '—';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function shortAssetLabel(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        const p = u.pathname + u.search;
+        return (u.hostname + p).slice(0, 80);
+      } catch {
+        return String(rawUrl || '').slice(0, 80);
+      }
+    }
 
     function esc(s) {
       return String(s ?? '')
@@ -620,8 +1069,10 @@ export function renderCrawlHtmlReport(report) {
 
     function catBadge(cat) {
       if (cat === 'webring') return '<span class="badge accent">Webring</span>';
-      if (cat === 'cognotik-linked') return '<span class="badge cyan">*.cognotik.com</span>';
-      return '<span class="badge purple">GitHub Pages</span>';
+      if (cat === 'seed') return '<span class="badge accent">Seed Site</span>';
+      if (cat === 'cognotik-linked' || cat === 'linked') return '<span class="badge cyan">Linked Domain</span>';
+      if (cat === 'github-pages') return '<span class="badge purple">GitHub Pages</span>';
+      return '<span class="badge purple">' + esc(cat) + '</span>';
     }
 
     function healthBadge(st) {
@@ -930,6 +1381,148 @@ export function renderCrawlHtmlReport(report) {
           '</div></div>'
         : '';
 
+      const socialCards = sd?.social?.cards || [];
+      const missingTags = sd?.social?.missingTags || [];
+      let socialHtml = '';
+      if (socialCards.length > 0 || missingTags.length > 0) {
+        const activeIdx = Math.min(state.socialIdx, Math.max(0, socialCards.length - 1));
+        const card = socialCards[activeIdx];
+        const platformBtns =
+          socialCards.length > 1
+            ? '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
+              socialCards
+                .map(
+                  (c, idx) =>
+                    '<button class="btn ' + (idx === activeIdx ? 'active' : '') + '" data-social-idx="' + idx + '">' +
+                    esc(c.platform) +
+                    '</button>'
+                )
+                .join('') +
+              '</div>'
+            : '';
+
+        let cardBody = '';
+        if (card) {
+          const probe = card.imageProbe;
+          const probeBadge = probe
+            ? '<span class="social-card-img-badge">' +
+              (probe.width && probe.height ? probe.width + '×' + probe.height + ' • ' : '') +
+              'HTTP ' + probe.status +
+              (probe.byteSize ? ' • ' + formatBytes(probe.byteSize) : '') +
+              '</span>'
+            : '';
+          const imgSection = card.imageUrl
+            ? '<div class="social-card-img-wrap">' +
+                '<img class="social-card-img" src="' + esc(card.imageUrl) + '" data-lightbox="' + esc(card.imageUrl) + '" data-caption="Social Image (' + esc(card.platform) + '): ' + esc(card.imageUrl) + '" alt="Social preview image" onerror="this.style.display=\\'none\\';this.nextElementSibling.style.display=\\'flex\\'" />' +
+                '<div style="display:none;color:var(--crit);font-size:12px;padding:12px;text-align:center">Failed to load social image: ' + esc(card.imageUrl) + '</div>' +
+                probeBadge +
+              '</div>'
+            : '<div class="social-card-img-wrap" style="aspect-ratio:4/1"><span class="dim" style="font-size:12px">No social preview image (og:image / twitter:image missing)</span></div>';
+
+          const warnBadges = (card.warnings || [])
+            .map((w) => '<span class="badge warn">' + esc(w) + '</span>')
+            .join('');
+
+          cardBody =
+            '<div class="social-card"' + (card.accentColor ? ' style="border-left:4px solid ' + esc(card.accentColor) + '"' : '') + '>' +
+              imgSection +
+              '<div class="social-card-body">' +
+                '<div class="social-card-domain">' + esc(card.displayUrl || p.siteHost) + ' • ' + esc(card.cardType || card.platform) + '</div>' +
+                '<div class="social-card-title">' + esc(card.title || '(no title)') + (card.titleTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
+                '<div class="social-card-desc">' + esc(card.description || '(no description)') + (card.descriptionTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
+                '<div class="social-card-meta">' +
+                  (card.titleSource ? '<span>title: <span class="mono">' + esc(card.titleSource) + '</span></span>' : '') +
+                  (card.descriptionSource ? '<span>desc: <span class="mono">' + esc(card.descriptionSource) + '</span></span>' : '') +
+                  (card.imageSource ? '<span>img: <span class="mono">' + esc(card.imageSource) + '</span></span>' : '') +
+                '</div>' +
+                (warnBadges ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + warnBadges + '</div>' : '') +
+              '</div>' +
+            '</div>';
+        }
+
+        const missingHtml = missingTags.length
+          ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><span class="dim" style="font-size:11.5px">Missing tags:</span>' +
+            missingTags.map((t) => '<span class="badge warn">' + esc(t) + '</span>').join('') +
+            '</div>'
+          : '';
+
+        socialHtml = '<div class="detail-section"><h3>Social Preview</h3>' + platformBtns + cardBody + missingHtml + '</div>';
+      }
+
+      const assets = pw?.networkAssets || [];
+      const netSum = pw?.networkSummary;
+      let networkHtml = '';
+      if (assets.length > 0) {
+        const filteredAssets = assets.filter((a) => {
+          if (state.netFilter === 'all') return true;
+          if (state.netFilter === 'error') return Boolean(a.failure) || (a.status != null && a.status >= 400);
+          if (state.netFilter === 'slow') return (a.durationMs || 0) >= 500;
+          if (state.netFilter === 'code') return a.type === 'script' || a.type === 'stylesheet' || a.type === 'document';
+          if (state.netFilter === 'media') return a.type === 'image' || a.type === 'media' || a.type === 'font';
+          if (state.netFilter === 'data') return a.type === 'fetch' || a.type === 'xhr';
+          return true;
+        });
+
+        const totalTimeline = Math.max(1, netSum?.timelineMs || pw?.loadTimeMs || 1000);
+        const netBtns =
+          '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center">' +
+          [
+            ['all', 'All (' + assets.length + ')'],
+            ['error', 'Errors (' + ((netSum?.failedCount || 0) + (netSum?.errorStatusCount || 0)) + ')'],
+            ['slow', 'Slow >500ms'],
+            ['code', 'Doc/JS/CSS'],
+            ['media', 'Img/Font/Media'],
+            ['data', 'Fetch/XHR'],
+          ]
+            .map(
+              ([val, lbl]) =>
+                '<button class="btn ' + (state.netFilter === val ? 'active' : '') + '" data-net-filter="' + val + '">' + lbl + '</button>'
+            )
+            .join('') +
+          (netSum
+            ? '<span class="muted" style="font-size:11.5px;margin-left:auto">' +
+              netSum.totalRequests + ' reqs • ' + formatBytes(netSum.totalBytes) + ' • ' + netSum.timelineMs + ' ms</span>'
+            : '') +
+          '</div>';
+
+        const assetRows = filteredAssets.length
+          ? filteredAssets
+              .map((a) => {
+                const isErr = Boolean(a.failure) || (a.status != null && a.status >= 400);
+                const isSlow = !isErr && (a.durationMs || 0) >= 1000;
+                const stBadge = a.failure
+                  ? '<span class="badge crit" title="' + esc(a.failure) + '">FAIL</span>'
+                  : httpBadge(a.status);
+                const leftPct = Math.min(98, Math.max(0, ((a.startMs || 0) / totalTimeline) * 100));
+                const widthPct = Math.min(100 - leftPct, Math.max(1.5, ((a.durationMs || 1) / totalTimeline) * 100));
+                return (
+                  '<tr>' +
+                    '<td>' + stBadge + '</td>' +
+                    '<td><span class="badge info">' + esc(a.type) + '</span></td>' +
+                    '<td class="net-url-cell" title="' + esc(a.url) + '"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(shortAssetLabel(a.url)) + '</a>' +
+                      (a.failure ? ' <span class="log-error">(' + esc(a.failure) + ')</span>' : '') +
+                    '</td>' +
+                    '<td>' + formatBytes(a.size) + '</td>' +
+                    '<td>' +
+                      '<span class="wf-track" title="start: ' + (a.startMs ?? 0) + 'ms, dur: ' + (a.durationMs ?? 0) + 'ms">' +
+                        '<span class="wf-bar ' + (isErr ? 'err' : isSlow ? 'slow' : '') + '" style="left:' + leftPct.toFixed(1) + '%;width:' + widthPct.toFixed(1) + '%"></span>' +
+                      '</span>' +
+                      (a.durationMs != null ? a.durationMs + ' ms' : '—') +
+                    '</td>' +
+                  '</tr>'
+                );
+              })
+              .join('')
+          : '<tr><td colspan="5" class="dim" style="text-align:center;padding:12px">No assets match filter.</td></tr>';
+
+        networkHtml =
+          '<div class="detail-section"><h3>Network &amp; Assets Loading (' + assets.length + ')</h3>' +
+          netBtns +
+          '<div class="net-wrap"><table class="net-table"><thead><tr><th>Status</th><th>Type</th><th>Asset</th><th>Size</th><th>Timing</th></tr></thead><tbody>' +
+          assetRows +
+          '</tbody></table></div></div>';
+      }
+
       const sdDiags = (sd?.diagnostics || []).filter((d) => d.severity === 'error' || d.severity === 'warning');
       const sdHtml = sdDiags.length
         ? '<div class="detail-section"><h3>Site Doctor Diagnostics (' + sdDiags.length + ' warnings/errors)</h3>' +
@@ -972,6 +1565,8 @@ export function renderCrawlHtmlReport(report) {
             '</div>' +
             '<div style="min-width:0">' +
               '<div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' +
+              socialHtml +
+              networkHtml +
               '<div class="detail-section"><h3>Captured Console Logs</h3>' + consoleHtml + '</div>' +
               pageErrorsHtml +
               netHtml +
@@ -985,8 +1580,21 @@ export function renderCrawlHtmlReport(report) {
 
     function renderPages() {
       const list = filterPages();
+      const { roots, nodes } = buildPageTree(list);
+      const forceExpand = Boolean(state.search.trim());
+
+      const visibleNodes = [];
+      function collectVisible(node) {
+        visibleNodes.push(node);
+        const isCollapsed = !forceExpand && state.collapsedNodes.has(node.norm);
+        if (!isCollapsed) {
+          for (const ch of node.children) collectVisible(ch);
+        }
+      }
+      for (const r of roots) collectVisible(r);
+
       document.getElementById('pageCountLabel').textContent =
-        'Showing ' + list.length + ' of ' + REPORT.pages.length + ' page(s)';
+        'Showing ' + visibleNodes.length + ' visible (' + list.length + ' matching of ' + REPORT.pages.length + ' total)';
 
       const tbody = document.getElementById('pagesBody');
       if (list.length === 0) {
@@ -995,7 +1603,8 @@ export function renderCrawlHtmlReport(report) {
       }
 
       const rows = [];
-      for (const p of list) {
+      for (const node of visibleNodes) {
+        const p = node.page;
         const pw = p.playwright;
         const sd = p.sitedr;
         const st = p.httpStatus ?? sd?.status ?? 0;
@@ -1029,15 +1638,36 @@ export function renderCrawlHtmlReport(report) {
           sdBadges.push('<span class="badge info">n/a</span>');
         }
 
+        const hasChildren = node.children.length > 0;
+        const isCollapsed = !forceExpand && state.collapsedNodes.has(node.norm);
+        const indentPx = Math.min(node.depth, 6) * 22;
+        const toggleHtml = hasChildren
+          ? '<button type="button" class="tree-toggle" data-tree-toggle="' + esc(node.norm) + '" title="' + (isCollapsed ? 'Expand' : 'Collapse') + ' ' + node.descendantCount + ' child page(s)">' + (isCollapsed ? '▸' : '▾') + '</button>'
+          : '<span class="tree-leaf-dot">' + (node.depth > 0 ? '└' : '•') + '</span>';
+
+        const subtreeBadges = hasChildren
+          ? '<span class="badge accent" data-tree-toggle="' + esc(node.norm) + '" style="cursor:pointer">' +
+              (isCollapsed ? '+' : '') + node.descendantCount + ' child' + (node.descendantCount === 1 ? '' : 'ren') +
+            '</span>' +
+            (isCollapsed && node.subtreeErrors > 0 ? '<span class="badge crit">' + node.subtreeErrors + ' subtree err</span>' : '') +
+            (isCollapsed && node.subtreeWarnings > 0 ? '<span class="badge warn">' + node.subtreeWarnings + ' subtree warn</span>' : '')
+          : '';
+
         rows.push(
-          '<tr class="data-row" data-url="' + esc(p.finalUrl) + '">' +
+          '<tr class="data-row' + (node.depth > 0 ? ' tree-child-row' : '') + '" data-url="' + esc(p.finalUrl) + '">' +
             '<td>' + snapCell + '</td>' +
             '<td>' +
-              '<div style="font-weight:600;margin-bottom:2px">' + esc(title.slice(0, 90)) + '</div>' +
-              '<div class="mono" style="font-size:11.5px;word-break:break-all"><a href="' + esc(p.finalUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(p.finalUrl) + '</a></div>' +
-              '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">' +
-                catBadge(p.siteCategory) +
-                '<span class="badge info">' + esc(p.discoveredVia) + '</span>' +
+              '<div class="tree-cell" style="padding-left:' + indentPx + 'px">' +
+                toggleHtml +
+                '<div style="min-width:0;flex:1"' + (node.depth > 0 ? ' class="tree-branch-guide"' : '') + '>' +
+                  '<div style="font-weight:600;margin-bottom:2px">' + esc(title.slice(0, 90)) + '</div>' +
+                  '<div class="mono" style="font-size:11.5px;word-break:break-all"><a href="' + esc(p.finalUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(p.finalUrl) + '</a></div>' +
+                  '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">' +
+                    catBadge(p.siteCategory) +
+                    '<span class="badge info">' + esc(p.discoveredVia) + '</span>' +
+                    subtreeBadges +
+                  '</div>' +
+                '</div>' +
               '</div>' +
             '</td>' +
             '<td>' + httpBadge(st) + (pw ? '<div class="dim" style="font-size:11px;margin-top:3px">' + pw.loadTimeMs + ' ms</div>' : '') + '</td>' +
@@ -1054,11 +1684,23 @@ export function renderCrawlHtmlReport(report) {
 
       tbody.innerHTML = rows.join('');
 
+      tbody.querySelectorAll('[data-tree-toggle]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = el.getAttribute('data-tree-toggle');
+          if (state.collapsedNodes.has(key)) state.collapsedNodes.delete(key);
+          else state.collapsedNodes.add(key);
+          renderPages();
+        });
+      });
+
       tbody.querySelectorAll('tr.data-row').forEach((tr) => {
         tr.addEventListener('click', () => {
           const u = tr.getAttribute('data-url');
           state.expandedUrl = state.expandedUrl === u ? null : u;
           state.logFilter = 'all';
+          state.socialIdx = 0;
+          state.netFilter = 'all';
           renderPages();
         });
       });
@@ -1074,6 +1716,22 @@ export function renderCrawlHtmlReport(report) {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           state.logFilter = btn.getAttribute('data-log-filter');
+          renderPages();
+        });
+      });
+
+      tbody.querySelectorAll('[data-social-idx]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.socialIdx = Number(btn.getAttribute('data-social-idx')) || 0;
+          renderPages();
+        });
+      });
+
+      tbody.querySelectorAll('[data-net-filter]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.netFilter = btn.getAttribute('data-net-filter');
           renderPages();
         });
       });
@@ -1136,7 +1794,7 @@ export function renderCrawlHtmlReport(report) {
         (edges.length
           ? '<div class="edge-chips">' +
             edges
-              .map((e) => '<span class="edge-chip">' + esc(e.from.replace('https://', '').replace(/\/$/, '')) + ' → ' + esc(e.to.replace('https://', '').replace(/\/$/, '')) + ' (' + e.count + ')</span>')
+              .map((e) => '<span class="edge-chip">' + esc(e.from.replace('https://', '').replace(/\\/$/, '')) + ' → ' + esc(e.to.replace('https://', '').replace(/\\/$/, '')) + ' (' + e.count + ')</span>')
               .join('') +
             '</div>'
           : '<div class="muted">No cross-site links recorded.</div>');
@@ -1148,11 +1806,25 @@ export function renderCrawlHtmlReport(report) {
       document.getElementById('lightboxModal').classList.add('open');
     }
 
+    function selectSiteFromMap(siteKey) {
+      state.site = siteKey;
+      state.category = 'all';
+      state.status = 'all';
+      state.collapsedNodes.delete(normTreeUrl(siteKey));
+      syncInputs();
+      switchTab('pages');
+      renderPages();
+    }
+    window.__selectSiteFromMap = selectSiteFromMap;
+
     function switchTab(tab) {
       state.tab = tab;
       document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
       document.getElementById('pagesView').style.display = tab === 'pages' ? '' : 'none';
       document.getElementById('sitesView').style.display = tab === 'sites' ? '' : 'none';
+      if (tab === 'sites' && typeof window.__initThreeSiteMap === 'function') {
+        window.__initThreeSiteMap();
+      }
     }
 
     function applyQuickFilter(statusVal) {
@@ -1190,6 +1862,19 @@ export function renderCrawlHtmlReport(report) {
       b.addEventListener('click', () => switchTab(b.getAttribute('data-tab')));
     });
 
+    document.getElementById('expandAllBtn').addEventListener('click', () => {
+      state.collapsedNodes.clear();
+      renderPages();
+    });
+
+    document.getElementById('collapseAllBtn').addEventListener('click', () => {
+      const { nodes } = buildPageTree(filterPages());
+      for (const n of nodes) {
+        if (n.children.length > 0) state.collapsedNodes.add(n.norm);
+      }
+      renderPages();
+    });
+
     document.getElementById('searchInput').addEventListener('input', (e) => {
       state.search = e.target.value;
       renderPages();
@@ -1213,6 +1898,479 @@ export function renderCrawlHtmlReport(report) {
     populateSiteSelect();
     renderSites();
     renderPages();
+  </script>
+  <script type="module">
+    const REPORT_DATA = JSON.parse(document.getElementById('reportData').textContent);
+    let initialized = false;
+    let scene, camera, renderer, controls;
+    let nodeMeshes = [];
+    let labelEls = [];
+    let edgeLines = null;
+    let secondaryEdgeLines = null;
+    let animId = null;
+    let hoveredIdx = -1;
+    let currentNodes = [];
+    let currentEdges = [];
+
+    function shortHostLabel(site) {
+      const u = (site.seedUrl || site.key || '').replace(/^https?:\\/\\//i, '').replace(/\\/+$/, '');
+      if (u.endsWith('.cognotik.com')) return u.replace('.cognotik.com', '');
+      if (u.includes('github.io/')) return u.split('github.io/')[1];
+      return u;
+    }
+
+    function buildGraphData(includeModuleParents) {
+      const sites = REPORT_DATA.sites || [];
+      const idxByKey = new Map(sites.map((s, i) => [s.key, i]));
+      const edgeMap = new Map();
+
+      const addEdge = (a, b, weight, kind) => {
+        if (a === undefined || b === undefined || a === b) return;
+        const u = Math.min(a, b);
+        const v = Math.max(a, b);
+        const id = u + '-' + v;
+        const existing = edgeMap.get(id);
+        if (existing) {
+          existing.weight += weight;
+          if (kind === 'crawl') existing.kind = 'crawl';
+        } else {
+          edgeMap.set(id, { u, v, weight, kind });
+        }
+      };
+
+      for (const e of REPORT_DATA.siteEdges || []) {
+        addEdge(idxByKey.get(e.from), idxByKey.get(e.to), e.count || 1, 'crawl');
+      }
+
+      if (includeModuleParents) {
+        const hubByPrefix = {
+          Games: idxByKey.get('https://games.cognotik.com/'),
+          Math: idxByKey.get('https://math.cognotik.com/'),
+          Tools: idxByKey.get('https://tools.cognotik.com/'),
+          essays: idxByKey.get('https://essays.cognotik.com/'),
+        };
+        sites.forEach((s, i) => {
+          if (s.category === 'github-pages' && s.modulePath) {
+            const top = s.modulePath.split('/')[0];
+            if (hubByPrefix[top] !== undefined) {
+              addEdge(i, hubByPrefix[top], 1, 'module');
+            }
+          }
+        });
+      }
+
+      return { sites, edges: [...edgeMap.values()] };
+    }
+
+    /**
+     * Constraint-based 3D layout solver:
+     * Maximizes pairwise Euclidean distance between nodes while enforcing
+     * exact distance = 1.0 between every pair of related sites via PBD projection.
+     */
+    function solveUnitDistance3D(n, edges, seedOffset = 0) {
+      const pos = new Float64Array(n * 3);
+      const disp = new Float64Array(n * 3);
+      const deg = new Uint32Array(n);
+      for (const e of edges) {
+        deg[e.u]++;
+        deg[e.v]++;
+      }
+
+      // Deterministic Fibonacci sphere initialization
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < n; i++) {
+        const y = 1 - ((i + 0.5) / Math.max(1, n)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * (i + 1) + seedOffset;
+        const rad = 1.6;
+        pos[i * 3] = Math.cos(theta) * r * rad;
+        pos[i * 3 + 1] = y * rad;
+        pos[i * 3 + 2] = Math.sin(theta) * r * rad;
+      }
+
+      const iterations = 420;
+      const projPasses = 6;
+      const targetDist = 1.0;
+
+      for (let iter = 0; iter < iterations; iter++) {
+        const t = 1 - iter / iterations;
+        const repStrength = 0.045 * (0.25 + 0.75 * t);
+        const maxStep = 0.25 * (0.3 + 0.7 * t);
+        disp.fill(0);
+
+        // 1. Repulsion: maximize distance between all pairs
+        for (let i = 0; i < n; i++) {
+          const ix = pos[i * 3], iy = pos[i * 3 + 1], iz = pos[i * 3 + 2];
+          for (let j = i + 1; j < n; j++) {
+            let dx = ix - pos[j * 3];
+            let dy = iy - pos[j * 3 + 1];
+            let dz = iz - pos[j * 3 + 2];
+            const distSq = dx * dx + dy * dy + dz * dz + 0.0025;
+            const dist = Math.sqrt(distSq);
+            const f = repStrength / (distSq * dist);
+            const fx = dx * f, fy = dy * f, fz = dz * f;
+            disp[i * 3] += fx;
+            disp[i * 3 + 1] += fy;
+            disp[i * 3 + 2] += fz;
+            disp[j * 3] -= fx;
+            disp[j * 3 + 1] -= fy;
+            disp[j * 3 + 2] -= fz;
+          }
+        }
+
+        // Apply capped repulsion + gentle gravity for disconnected nodes so they stay in frame
+        for (let i = 0; i < n; i++) {
+          let vx = disp[i * 3], vy = disp[i * 3 + 1], vz = disp[i * 3 + 2];
+          const grav = deg[i] === 0 ? 0.035 : 0.004;
+          vx -= pos[i * 3] * grav;
+          vy -= pos[i * 3 + 1] * grav;
+          vz -= pos[i * 3 + 2] * grav;
+          const mag = Math.sqrt(vx * vx + vy * vy + vz * vz);
+          if (mag > maxStep) {
+            const s = maxStep / mag;
+            vx *= s; vy *= s; vz *= s;
+          }
+          pos[i * 3] += vx;
+          pos[i * 3 + 1] += vy;
+          pos[i * 3 + 2] += vz;
+        }
+
+        // 2. Exact unit-distance constraint projection for all related pairs (distance = 1.0)
+        for (let pass = 0; pass < projPasses; pass++) {
+          for (const e of edges) {
+            const iu = e.u * 3, iv = e.v * 3;
+            const dx = pos[iv] - pos[iu];
+            const dy = pos[iv + 1] - pos[iu + 1];
+            const dz = pos[iv + 2] - pos[iu + 2];
+            const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+            const diff = (dist - targetDist) / (2 * dist);
+            const cx = dx * diff, cy = dy * diff, cz = dz * diff;
+            pos[iu] += cx; pos[iu + 1] += cy; pos[iu + 2] += cz;
+            pos[iv] -= cx; pos[iv + 1] -= cy; pos[iv + 2] -= cz;
+          }
+        }
+      }
+
+      // Final exact constraint polish passes
+      for (let pass = 0; pass < 30; pass++) {
+        for (const e of edges) {
+          const iu = e.u * 3, iv = e.v * 3;
+          const dx = pos[iv] - pos[iu];
+          const dy = pos[iv + 1] - pos[iu + 1];
+          const dz = pos[iv + 2] - pos[iu + 2];
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+          const diff = (dist - targetDist) / (2 * dist);
+          const cx = dx * diff, cy = dy * diff, cz = dz * diff;
+          pos[iu] += cx; pos[iu + 1] += cy; pos[iu + 2] += cz;
+          pos[iv] -= cx; pos[iv + 1] -= cy; pos[iv + 2] -= cz;
+        }
+      }
+
+      // Center centroid at origin
+      let mx = 0, my = 0, mz = 0;
+      for (let i = 0; i < n; i++) {
+        mx += pos[i * 3]; my += pos[i * 3 + 1]; mz += pos[i * 3 + 2];
+      }
+      if (n > 0) {
+        mx /= n; my /= n; mz /= n;
+        for (let i = 0; i < n; i++) {
+          pos[i * 3] -= mx; pos[i * 3 + 1] -= my; pos[i * 3 + 2] -= mz;
+        }
+      }
+
+      // Compute layout quality metrics
+      let edgeSum = 0, maxErr = 0;
+      for (const e of edges) {
+        const dx = pos[e.v * 3] - pos[e.u * 3];
+        const dy = pos[e.v * 3 + 1] - pos[e.u * 3 + 1];
+        const dz = pos[e.v * 3 + 2] - pos[e.u * 3 + 2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        edgeSum += d;
+        maxErr = Math.max(maxErr, Math.abs(d - 1.0));
+      }
+      const meanEdge = edges.length ? edgeSum / edges.length : 0;
+
+      return { pos, meanEdge, maxErr };
+    }
+
+    async function initThreeSiteMap() {
+      const stage = document.getElementById('graphStage');
+      const canvas = document.getElementById('graphCanvas');
+      const labelsRoot = document.getElementById('graphLabels');
+      const hud = document.getElementById('graphHud');
+      const tooltip = document.getElementById('graphTooltip');
+
+      if (initialized) {
+        if (renderer && camera) {
+          const w = stage.clientWidth || 900;
+          const h = stage.clientHeight || 540;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        return;
+      }
+      initialized = true;
+
+      let THREE, OrbitControls;
+      try {
+        THREE = await import('./vendor/three.module.min.js');
+        const oc = await import('./vendor/OrbitControls.js');
+        OrbitControls = oc.OrbitControls;
+      } catch (err) {
+        console.error('[SiteMap 3D] Failed to load local Three.js modules:', err);
+        const msg = err && err.stack ? err.stack : String(err);
+        hud.classList.add('error');
+        hud.innerHTML =
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
+            '<strong>3D Site Map Error</strong>' +
+            '<button type="button" class="btn" id="copyGraphErrBtn" style="padding:2px 8px;font-size:11px">Copy Error</button>' +
+          '</div>' +
+          '<pre style="margin:0;white-space:pre-wrap;user-select:text;max-height:140px;overflow:auto">' +
+            msg.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+          '</pre>';
+        const copyBtn = document.getElementById('copyGraphErrBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(msg).then(() => { copyBtn.textContent = 'Copied!'; }).catch(() => {});
+          });
+        }
+        return;
+      }
+
+      const w = stage.clientWidth || 900;
+      const h = stage.clientHeight || 540;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(46, w / h, 0.05, 100);
+      camera.position.set(0, 1.4, 4.4);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.autoRotate = document.getElementById('graphAutoRotate').checked;
+      controls.autoRotateSpeed = 0.7;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(5, 8, 6);
+      scene.add(dirLight);
+      const fillLight = new THREE.DirectionalLight(0x60a5fa, 0.35);
+      fillLight.position.set(-5, -4, -6);
+      scene.add(fillLight);
+
+      let solveSeed = 0;
+
+      function rebuildScene() {
+        for (const m of nodeMeshes) scene.remove(m);
+        if (edgeLines) scene.remove(edgeLines);
+        if (secondaryEdgeLines) scene.remove(secondaryEdgeLines);
+        nodeMeshes = [];
+        labelsRoot.innerHTML = '';
+        labelEls = [];
+
+        const includeMod = document.getElementById('graphModuleEdges').checked;
+        const { sites, edges } = buildGraphData(includeMod);
+        currentNodes = sites;
+        currentEdges = edges;
+
+        const solved = solveUnitDistance3D(sites.length, edges, solveSeed);
+        const pos = solved.pos;
+
+        // Build primary (crawl) & secondary (repo-parent) edge segments
+        const crawlVerts = [];
+        const modVerts = [];
+        for (const e of edges) {
+          const arr = e.kind === 'crawl' ? crawlVerts : modVerts;
+          arr.push(
+            pos[e.u * 3], pos[e.u * 3 + 1], pos[e.u * 3 + 2],
+            pos[e.v * 3], pos[e.v * 3 + 1], pos[e.v * 3 + 2]
+          );
+        }
+
+        if (crawlVerts.length) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(crawlVerts, 3));
+          edgeLines = new THREE.LineSegments(
+            g,
+            new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.65 })
+          );
+          scene.add(edgeLines);
+        }
+        if (modVerts.length) {
+          const g2 = new THREE.BufferGeometry();
+          g2.setAttribute('position', new THREE.Float32BufferAttribute(modVerts, 3));
+          secondaryEdgeLines = new THREE.LineSegments(
+            g2,
+            new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.32 })
+          );
+          scene.add(secondaryEdgeLines);
+        }
+
+        // Build node spheres + error halo rings + projected labels
+        sites.forEach((s, i) => {
+          const radius = 0.055 + Math.min(0.085, Math.log10((s.stats?.pageCount || 1) + 1) * 0.042);
+          const color =
+            s.category === 'webring' || s.category === 'seed'
+              ? 0x60a5fa
+              : s.category === 'cognotik-linked' || s.category === 'linked'
+                ? 0x22d3ee
+                : 0xa78bfa;
+
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(radius, 24, 24),
+            new THREE.MeshStandardMaterial({
+              color,
+              roughness: 0.3,
+              metalness: 0.15,
+              emissive: color,
+              emissiveIntensity: 0.22,
+            })
+          );
+          mesh.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+          mesh.userData = { siteIndex: i, baseRadius: radius };
+
+          if (s.stats?.consoleErrors > 0 || s.crawlError) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(radius * 1.42, 0.008, 12, 32),
+              new THREE.MeshBasicMaterial({ color: 0xf87171 })
+            );
+            mesh.add(ring);
+          } else if (s.stats?.consoleWarnings > 0) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(radius * 1.42, 0.007, 12, 32),
+              new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+            );
+            mesh.add(ring);
+          }
+
+          scene.add(mesh);
+          nodeMeshes.push(mesh);
+
+          const lbl = document.createElement('div');
+          lbl.className = 'graph-label';
+          lbl.textContent = shortHostLabel(s);
+          labelsRoot.appendChild(lbl);
+          labelEls.push(lbl);
+        });
+
+        hud.textContent =
+          'Nodes: ' + sites.length +
+          ' | Related edges: ' + edges.length +
+          ' | Edge length: ' + solved.meanEdge.toFixed(3) +
+          ' (max Δ ' + solved.maxErr.toFixed(4) + ')';
+      }
+
+      rebuildScene();
+
+      // Raycasting for hover tooltip + click-to-filter
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2(-99, -99);
+
+      canvas.addEventListener('pointermove', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(nodeMeshes, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.siteIndex;
+          hoveredIdx = idx;
+          canvas.style.cursor = 'pointer';
+          const s = currentNodes[idx];
+          tooltip.style.display = 'block';
+          tooltip.style.left = Math.min(rect.width - 280, ev.clientX - rect.left + 14) + 'px';
+          tooltip.style.top = Math.max(10, ev.clientY - rect.top - 12) + 'px';
+          tooltip.innerHTML =
+            '<div style="font-weight:700;margin-bottom:3px">' + (s.label || s.host) + '</div>' +
+            '<div style="font-family:var(--mono);font-size:11px;color:#93c5fd;margin-bottom:5px">' + s.seedUrl + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1">' +
+              s.stats.pageCount + ' page(s) • ' +
+              s.stats.consoleErrors + ' console err • ' +
+              s.stats.consoleWarnings + ' warn' +
+            '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Click node to filter Page-Level Map</div>';
+        } else {
+          hoveredIdx = -1;
+          canvas.style.cursor = 'grab';
+          tooltip.style.display = 'none';
+        }
+      });
+
+      canvas.addEventListener('click', () => {
+        if (hoveredIdx >= 0 && currentNodes[hoveredIdx]) {
+          window.__selectSiteFromMap(currentNodes[hoveredIdx].key);
+        }
+      });
+
+      document.getElementById('graphModuleEdges').addEventListener('change', rebuildScene);
+      document.getElementById('graphAutoRotate').addEventListener('change', (e) => {
+        controls.autoRotate = e.target.checked;
+      });
+      document.getElementById('graphResolveBtn').addEventListener('click', () => {
+        solveSeed += 1.37;
+        rebuildScene();
+      });
+      document.getElementById('graphResetCamBtn').addEventListener('click', () => {
+        camera.position.set(0, 1.4, 4.4);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+
+      window.addEventListener('resize', () => {
+        if (stage.offsetParent === null) return;
+        const nw = stage.clientWidth || 900;
+        const nh = stage.clientHeight || 540;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
+
+      const projVec = new THREE.Vector3();
+      function animate() {
+        animId = requestAnimationFrame(animate);
+        if (stage.offsetParent === null) return;
+        controls.update();
+
+        // Keep halo rings facing camera
+        for (let i = 0; i < nodeMeshes.length; i++) {
+          const m = nodeMeshes[i];
+          const targetScale = i === hoveredIdx ? 1.38 : 1.0;
+          m.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.18);
+          if (m.children.length > 0) m.children[0].quaternion.copy(camera.quaternion);
+        }
+
+        renderer.render(scene, camera);
+
+        // Project 3D node positions to 2D crisp labels
+        const rw = stage.clientWidth;
+        const rh = stage.clientHeight;
+        for (let i = 0; i < nodeMeshes.length; i++) {
+          projVec.copy(nodeMeshes[i].position).project(camera);
+          const lbl = labelEls[i];
+          if (projVec.z > 1) {
+            lbl.style.display = 'none';
+          } else {
+            const x = (projVec.x * 0.5 + 0.5) * rw;
+            const y = (-projVec.y * 0.5 + 0.5) * rh;
+            lbl.style.display = 'block';
+            lbl.style.left = x + 'px';
+            lbl.style.top = y + 'px';
+            const isImportant = i === hoveredIdx || currentNodes[i].category === 'webring' || currentNodes[i].category === 'seed';
+            lbl.style.opacity = isImportant ? '1' : '0.78';
+            lbl.style.zIndex = i === hoveredIdx ? '10' : '1';
+          }
+        }
+      }
+      animate();
+    }
+
+    window.__initThreeSiteMap = initThreeSiteMap;
   </script>
 </body>
 </html>

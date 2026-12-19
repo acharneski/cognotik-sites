@@ -547,6 +547,9 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
   const pageErrors = [];
   const failedRequests = [];
   const httpErrors = [];
+  const navStart = Date.now();
+  const reqMap = new Map();
+  const networkAssets = [];
 
   page.on('console', (msg) => {
     const rawType = msg.type();
@@ -573,8 +576,34 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
     });
   });
 
+  page.on('request', (req) => {
+    const u = req.url();
+    if (!u.startsWith('http://') && !u.startsWith('https://')) return;
+    if (networkAssets.length >= 250) return;
+    const entry = {
+      url: u.slice(0, 320),
+      fullUrl: u,
+      method: req.method(),
+      type: req.resourceType(),
+      status: null,
+      startMs: Math.max(0, Date.now() - navStart),
+      durationMs: null,
+      size: null,
+      contentType: null,
+      failure: null,
+    };
+    reqMap.set(req, entry);
+    networkAssets.push(entry);
+  });
+
   page.on('requestfailed', (req) => {
     const failureText = req.failure()?.errorText || 'failed';
+    const entry = reqMap.get(req);
+    if (entry) {
+      entry.status = 0;
+      entry.failure = failureText;
+      entry.durationMs = Math.max(0, Date.now() - navStart - entry.startMs);
+    }
     // Ignore benign aborts caused by navigation redirects
     if (failureText === 'net::ERR_ABORTED') return;
     failedRequests.push({
@@ -587,14 +616,35 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
 
   page.on('response', (res) => {
     const status = res.status();
+    const req = res.request();
+    const entry = reqMap.get(req);
+    if (entry) {
+      entry.status = status;
+      const headers = res.headers();
+      const ct = headers['content-type'];
+      if (ct) entry.contentType = ct.split(';')[0].trim().slice(0, 60);
+      const cl = Number.parseInt(headers['content-length'] || '', 10);
+      if (!Number.isNaN(cl) && cl >= 0) entry.size = cl;
+      entry.durationMs = Math.max(0, Date.now() - navStart - entry.startMs);
+    }
     if (status >= 400) {
-      const req = res.request();
       httpErrors.push({
         url: res.url().slice(0, 500),
         status,
         statusText: res.statusText() || '',
         resourceType: req.resourceType(),
       });
+    }
+  });
+
+  page.on('requestfinished', (req) => {
+    const entry = reqMap.get(req);
+    if (!entry) return;
+    const timing = req.timing();
+    if (timing && typeof timing.responseEnd === 'number' && timing.responseEnd >= 0) {
+      entry.durationMs = Math.round(timing.responseEnd);
+    } else {
+      entry.durationMs = Math.max(0, Date.now() - navStart - entry.startMs);
     }
   });
 
@@ -629,14 +679,46 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
           links.push(href);
         }
       }
+      const getMeta = (sel) => document.querySelector(sel)?.getAttribute('content') || null;
+      const perfEntries = (performance.getEntriesByType('resource') || []).map((e) => ({
+        name: e.name,
+        startTime: Math.round(e.startTime),
+        duration: Math.round(e.duration),
+        transferSize: typeof e.transferSize === 'number' && e.transferSize > 0 ? e.transferSize : null,
+        encodedBodySize: typeof e.encodedBodySize === 'number' && e.encodedBodySize > 0 ? e.encodedBodySize : null,
+      }));
       return {
         title: document.title || null,
         links: Array.from(new Set(links)).slice(0, 500),
+        meta: {
+          ogTitle: getMeta('meta[property="og:title"]'),
+          ogDescription: getMeta('meta[property="og:description"]'),
+          ogImage: getMeta('meta[property="og:image"]'),
+          twitterTitle: getMeta('meta[name="twitter:title"]'),
+          twitterDescription: getMeta('meta[name="twitter:description"]'),
+          twitterImage: getMeta('meta[name="twitter:image"]'),
+          description: getMeta('meta[name="description"]'),
+        },
+        perfEntries,
       };
     });
 
     renderedTitle = domInfo.title;
     renderedLinks = domInfo.links;
+
+    // Enrich networkAssets with PerformanceResourceTiming sizes & high-res timings
+    const perfByUrl = new Map();
+    for (const pe of domInfo.perfEntries || []) {
+      if (!perfByUrl.has(pe.name)) perfByUrl.set(pe.name, pe);
+    }
+    for (const asset of networkAssets) {
+      const pe = perfByUrl.get(asset.fullUrl);
+      if (pe) {
+        if (asset.size == null) asset.size = pe.transferSize ?? pe.encodedBodySize ?? null;
+        if (pe.startTime >= 0) asset.startMs = pe.startTime;
+        if (pe.duration >= 0) asset.durationMs = pe.duration;
+      }
+    }
 
     // Save JPEG snapshot
     const siteSnapDir = path.join(snapshotsDir, siteSlug);
@@ -665,6 +747,25 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
     await context.close().catch(() => {});
   }
 
+  const cleanAssets = networkAssets
+    .filter((a) => a.failure !== 'net::ERR_ABORTED')
+    .slice(0, 200)
+    .map(({ fullUrl, ...rest }) => rest);
+
+  let totalBytes = 0;
+  let failedCount = 0;
+  let errorStatusCount = 0;
+  let slowCount = 0;
+  let maxEndMs = 0;
+  for (const a of cleanAssets) {
+    if (typeof a.size === 'number') totalBytes += a.size;
+    if (a.failure) failedCount++;
+    if (typeof a.status === 'number' && a.status >= 400) errorStatusCount++;
+    if (typeof a.durationMs === 'number' && a.durationMs >= 1000) slowCount++;
+    const endMs = (a.startMs || 0) + (a.durationMs || 0);
+    if (endMs > maxEndMs) maxEndMs = endMs;
+  }
+
   return {
     loaded,
     loadError,
@@ -678,6 +779,15 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
     pageErrors,
     failedRequests: failedRequests.slice(0, 50),
     httpErrors: httpErrors.slice(0, 50),
+    networkAssets: cleanAssets,
+    networkSummary: {
+      totalRequests: cleanAssets.length,
+      failedCount,
+      errorStatusCount,
+      slowCount,
+      totalBytes,
+      timelineMs: maxEndMs || Date.now() - start,
+    },
     renderedLinks,
   };
 }
@@ -687,12 +797,12 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
  */
 function summarizeSitedrPage(p) {
   const diagnostics = (p.diagnostics || []).map((d) => ({
-    id: d.id,
+    id: d.rule_id || d.id,
     domain: d.domain,
     severity: d.severity,
     title: d.title,
     message: d.message,
-    fix: d.fix || null,
+    fix: d.remediation || d.fix || null,
   }));
   const diagCounts = { error: 0, warning: 0, info: 0, pass: 0 };
   for (const d of diagnostics) {
@@ -717,6 +827,32 @@ function summarizeSitedrPage(p) {
     }
   }
 
+  const socialCards = (p.social?.cards || []).map((card) => ({
+    platform: card.platform,
+    cardType: card.card_type,
+    title: card.title || '',
+    description: card.description || '',
+    imageUrl: card.image_url || null,
+    displayUrl: card.display_url || '',
+    accentColor: card.accent_color || null,
+    titleSource: card.title_source || null,
+    descriptionSource: card.description_source || null,
+    imageSource: card.image_source || null,
+    titleTruncated: Boolean(card.title_truncated),
+    descriptionTruncated: Boolean(card.description_truncated),
+    imageProbe: card.image_probe
+      ? {
+          status: card.image_probe.status,
+          contentType: card.image_probe.content_type || null,
+          byteSize: card.image_probe.byte_size ?? null,
+          width: card.image_probe.width ?? null,
+          height: card.image_probe.height ?? null,
+          error: card.image_probe.error || null,
+        }
+      : null,
+    warnings: card.warnings || [],
+  }));
+
   return {
     url: p.url,
     finalUrl: p.final_url || p.url,
@@ -727,6 +863,10 @@ function summarizeSitedrPage(p) {
     wordCount: p.extracted?.word_count ?? null,
     linkCount: (p.extracted?.links || []).length,
     redirectCount: Math.max(0, (p.redirect_chain || []).length - 1),
+    social: {
+      cards: socialCards,
+      missingTags: p.social?.missing_tags || [],
+    },
     diagnostics,
     diagCounts,
     observers: (p.observers || []).map((o) => ({
@@ -951,6 +1091,13 @@ function printConsoleSummary(report) {
   }
 }
 
+function copyVendorAssets(outputHtmlPath) {
+  const vendorSrc = path.join(UBERREPO_ROOT, 'Tools', 'tools', 'site-doctor', 'worker', 'vendor');
+  if (!fs.existsSync(vendorSrc)) return;
+  const vendorDst = path.join(path.dirname(outputHtmlPath), 'vendor');
+  fs.cpSync(vendorSrc, vendorDst, { recursive: true, force: true });
+}
+
 async function main() {
   const opts = parseArgs(process.argv);
   if (opts.help) {
@@ -965,6 +1112,7 @@ async function main() {
     const html = renderCrawlHtmlReport(report);
     fs.mkdirSync(path.dirname(opts.output), { recursive: true });
     fs.writeFileSync(opts.output, html, 'utf8');
+    copyVendorAssets(opts.output);
     console.log(`${c.green}✓${c.reset} Re-rendered HTML report from ${opts.fromJson} -> ${opts.output}`);
     printConsoleSummary(report);
     return;
@@ -1222,6 +1370,8 @@ async function main() {
               pageErrors: pwRes.pageErrors,
               failedRequests: pwRes.failedRequests,
               httpErrors: pwRes.httpErrors,
+              networkAssets: pwRes.networkAssets,
+              networkSummary: pwRes.networkSummary,
               discoveredCognotikHosts: [...pwCognotikHosts].sort(),
             };
             if (!p.httpStatus && pwRes.httpStatus) {
@@ -1288,6 +1438,8 @@ async function main() {
                   pageErrors: pwRes.pageErrors,
                   failedRequests: pwRes.failedRequests,
                   httpErrors: pwRes.httpErrors,
+                  networkAssets: pwRes.networkAssets,
+                  networkSummary: pwRes.networkSummary,
                   discoveredCognotikHosts: [...pwCognotikHosts].sort(),
                 },
               };
@@ -1408,6 +1560,7 @@ async function main() {
   const html = renderCrawlHtmlReport(report);
   fs.mkdirSync(path.dirname(opts.output), { recursive: true });
   fs.writeFileSync(opts.output, html, 'utf8');
+  copyVendorAssets(opts.output);
 
   console.log(`\n${c.green}✓${c.reset} Wrote JSON report -> ${opts.json}`);
   console.log(`${c.green}✓${c.reset} Wrote HTML report -> ${opts.output}`);

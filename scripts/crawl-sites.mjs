@@ -810,12 +810,17 @@ function summarizeSitedrPage(p) {
   }
 
   const outboundLinks = [];
+  const allResolvedLinks = new Set();
   const cognotikLinks = new Set();
   for (const link of p.extracted?.links || []) {
     const target = link.resolved_url || link.href;
     if (!target) continue;
     try {
       const u = new URL(target);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        const norm = normalizePageUrl(u.toString());
+        if (norm && isHtmlLikeUrl(norm)) allResolvedLinks.add(norm);
+      }
       if (isCognotikHost(u.hostname)) {
         cognotikLinks.add(u.hostname.toLowerCase());
       }
@@ -876,7 +881,90 @@ function summarizeSitedrPage(p) {
     })),
     cognotikHostsLinked: [...cognotikLinks].sort(),
     outboundLinkCount: outboundLinks.length,
+    _rawLinks: [...allResolvedLinks],
   };
+}
+
+/**
+ * Resolve incoming and outgoing inter-page links across all crawled pages.
+ */
+function buildInterPageLinks(allPages) {
+  const byKey = new Map();
+  for (const p of allPages) {
+    byKey.set(pageKey(p.finalUrl), p);
+    p.links = {
+      outgoing: [],
+      incoming: [],
+      outgoingCount: 0,
+      incomingCount: 0,
+      inCrawlOutCount: 0,
+      externalOutCount: 0,
+    };
+  }
+
+  for (const p of allPages) {
+    const srcKey = pageKey(p.finalUrl);
+    const rawSet = new Set();
+    for (const u of p.sitedr?._rawLinks || []) rawSet.add(u);
+    for (const u of p._pwLinks || []) rawSet.add(u);
+
+    const seenTargetKeys = new Set();
+    const inCrawlOut = [];
+    const extOut = [];
+
+    for (const rawUrl of rawSet) {
+      const norm = normalizePageUrl(rawUrl);
+      if (!norm || !isHtmlLikeUrl(norm)) continue;
+      const tKey = pageKey(norm);
+      if (tKey === srcKey || seenTargetKeys.has(tKey)) continue;
+      seenTargetKeys.add(tKey);
+
+      const targetPage = byKey.get(tKey);
+      if (targetPage) {
+        const sameSite = targetPage.siteKey === p.siteKey;
+        inCrawlOut.push({
+          url: targetPage.finalUrl,
+          title: targetPage.playwright?.renderedTitle || targetPage.sitedr?.title || null,
+          siteKey: targetPage.siteKey,
+          sameSite,
+          inCrawl: true,
+        });
+        targetPage.links.incoming.push({
+          url: p.finalUrl,
+          title: p.playwright?.renderedTitle || p.sitedr?.title || null,
+          siteKey: p.siteKey,
+          sameSite,
+        });
+      } else {
+        let sameSite = false;
+        try {
+          sameSite = new URL(norm).hostname.toLowerCase() === p.siteHost.toLowerCase();
+        } catch {
+          // ignore
+        }
+        extOut.push({
+          url: norm,
+          title: null,
+          siteKey: null,
+          sameSite,
+          inCrawl: false,
+        });
+      }
+    }
+
+    p.links.inCrawlOutCount = inCrawlOut.length;
+    p.links.externalOutCount = extOut.length;
+    p.links.outgoingCount = inCrawlOut.length + extOut.length;
+    // Keep all in-crawl links (lossless for page graph) + up to 60 external links
+    p.links.outgoing = [...inCrawlOut, ...extOut.slice(0, 60)];
+
+    if (p.sitedr) delete p.sitedr._rawLinks;
+    delete p._pwLinks;
+  }
+
+  for (const p of allPages) {
+    p.links.incomingCount = p.links.incoming.length;
+  }
 }
 
 /**
@@ -1377,6 +1465,7 @@ async function main() {
             if (!p.httpStatus && pwRes.httpStatus) {
               p.httpStatus = pwRes.httpStatus;
             }
+            p._pwLinks = (pwRes.renderedLinks || []).filter((u) => isHtmlLikeUrl(u));
           });
 
           // Also inspect JS-rendered same-site pages (e.g. manifest-driven hubs like tools/games/math/essays)
@@ -1442,6 +1531,7 @@ async function main() {
                   networkSummary: pwRes.networkSummary,
                   discoveredCognotikHosts: [...pwCognotikHosts].sort(),
                 },
+                _pwLinks: (pwRes.renderedLinks || []).filter((u) => isHtmlLikeUrl(u)),
               };
               sitePagesByKey.set(k, rec);
             });
@@ -1536,6 +1626,9 @@ async function main() {
     if (sa !== sb) return sa - sb;
     return a.finalUrl.localeCompare(b.finalUrl);
   });
+
+  // Resolve incoming and outgoing inter-page links across all crawled pages
+  buildInterPageLinks(allPages);
 
   const summary = computeSummary(siteResults, allPages);
   const report = {

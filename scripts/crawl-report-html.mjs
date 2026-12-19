@@ -797,7 +797,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
       display: none;
       pointer-events: none;
       z-index: 20;
-      max-width: 300px;
+      max-width: 320px;
       padding: 9px 12px;
       border-radius: 8px;
       background: rgba(11, 15, 23, 0.94);
@@ -806,6 +806,36 @@ export function renderCrawlHtmlReport(report, options = {}) {
       font-size: 12px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     }
+
+    /* Inter-Page Links List */
+    .links-box {
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      padding: 6px 10px;
+    }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+    .link-row:last-child { border-bottom: none; }
+    .link-row-url {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      word-break: break-all;
+    }
+    .link-jump {
+      cursor: pointer;
+      color: var(--accent);
+    }
+    .link-jump:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -879,12 +909,14 @@ export function renderCrawlHtmlReport(report, options = {}) {
     <div id="sitesView" style="display:none">
       <div class="graph-card">
         <div class="graph-toolbar">
-          <div>
-            <strong>3D Site Map (Three.js)</strong>
-            <span class="muted" style="font-size:12px;margin-left:8px">Solved to maximize node separation while holding related sites at exact distance = 1.0 • Click any node to filter pages</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="graphBackBtn" style="display:none">← Back to Site Graph</button>
+            <strong id="graphTitle">3D Site Map (Three.js)</strong>
+            <span class="muted" id="graphSubtitle" style="font-size:12px">Solved to maximize node separation while holding related sites at exact distance = 1.0 • Click or zoom into any site for its Page Graph</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+            <button class="btn" id="graphFilterTableBtn" style="display:none">Filter Page Table</button>
+            <label id="graphModuleEdgesWrap" style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer">
               <input type="checkbox" id="graphModuleEdges" checked />
               Include repo-parent links
             </label>
@@ -901,7 +933,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
           <div class="graph-labels" id="graphLabels"></div>
           <div class="graph-tooltip" id="graphTooltip"></div>
           <div class="graph-hud" id="graphHud">Initializing 3D solver...</div>
-          <div class="graph-legend">
+          <div class="graph-legend" id="graphLegend">
             <span><span class="legend-dot" style="background:#60a5fa"></span>Webring</span>
             <span><span class="legend-dot" style="background:#22d3ee"></span>*.cognotik.com</span>
             <span><span class="legend-dot" style="background:#a78bfa"></span>GitHub Pages</span>
@@ -951,6 +983,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
       logFilter: 'all',
       socialIdx: 0,
       netFilter: 'all',
+      linkTab: 'incoming',
       collapsedNodes: new Set(),
       treeInitialized: false,
     };
@@ -1523,6 +1556,63 @@ export function renderCrawlHtmlReport(report, options = {}) {
           '</tbody></table></div></div>';
       }
 
+      const linksObj = p.links || { incoming: [], outgoing: [], incomingCount: 0, outgoingCount: 0, inCrawlOutCount: 0, externalOutCount: 0 };
+      const inLinks = linksObj.incoming || [];
+      const outLinks = linksObj.outgoing || [];
+      const outInCrawl = outLinks.filter((l) => l.inCrawl);
+      const linkTabBtns =
+        '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
+        [
+          ['incoming', 'Incoming (' + inLinks.length + ')'],
+          ['outgoing_crawl', 'Outgoing In-Crawl (' + outInCrawl.length + ')'],
+          ['outgoing_all', 'All Outgoing (' + (linksObj.outgoingCount || outLinks.length) + ')'],
+        ]
+          .map(
+            ([val, lbl]) =>
+              '<button class="btn ' + (state.linkTab === val ? 'active' : '') + '" data-link-tab="' + val + '">' + lbl + '</button>'
+          )
+          .join('') +
+        '</div>';
+
+      const activeLinkList =
+        state.linkTab === 'incoming'
+          ? inLinks
+          : state.linkTab === 'outgoing_crawl'
+            ? outInCrawl
+            : outLinks;
+
+      const linkRowsHtml = activeLinkList.length
+        ? activeLinkList
+            .map((l) => {
+              const canJump = state.linkTab === 'incoming' || l.inCrawl;
+              const scopeBadge = l.sameSite
+                ? '<span class="badge accent">same-site</span>'
+                : canJump
+                  ? '<span class="badge cyan">cross-site</span>'
+                  : '<span class="badge info">external</span>';
+              return (
+                '<div class="link-row">' +
+                  '<div style="min-width:0">' +
+                    (l.title ? '<div style="font-weight:600;font-size:12px">' + esc(l.title.slice(0, 75)) + '</div>' : '') +
+                    (canJump
+                      ? '<span class="link-row-url link-jump" data-jump-page="' + esc(l.url) + '">' + esc(l.url) + '</span>'
+                      : '<a class="link-row-url" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.url) + '</a>') +
+                  '</div>' +
+                  '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
+                    scopeBadge +
+                    '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" title="Open live URL" onclick="event.stopPropagation()">↗</a>' +
+                  '</div>' +
+                '</div>'
+              );
+            })
+            .join('')
+        : '<div class="dim" style="padding:8px 0">(no links in this category)</div>';
+
+      const interPageLinksHtml =
+        '<div class="detail-section"><h3>Inter-Page Links (Incoming &amp; Outgoing)</h3>' +
+        linkTabBtns +
+        '<div class="links-box">' + linkRowsHtml + '</div></div>';
+
       const sdDiags = (sd?.diagnostics || []).filter((d) => d.severity === 'error' || d.severity === 'warning');
       const sdHtml = sdDiags.length
         ? '<div class="detail-section"><h3>Site Doctor Diagnostics (' + sdDiags.length + ' warnings/errors)</h3>' +
@@ -1561,10 +1651,12 @@ export function renderCrawlHtmlReport(report, options = {}) {
                 (sd?.canonical ? '<div><strong>Canonical:</strong> <span class="mono">' + esc(sd.canonical) + '</span></div>' : '') +
                 (pw ? '<div><strong>Playwright Load:</strong> ' + pw.loadTimeMs + ' ms</div>' : '') +
                 '<div><strong>Discovered via:</strong> ' + esc(p.discoveredVia) + '</div>' +
+                '<div style="margin-top:8px"><button type="button" class="btn" data-open-page-graph="' + esc(p.siteKey) + '">View Site in 3D Page Graph</button></div>' +
               '</div>' +
             '</div>' +
             '<div style="min-width:0">' +
               '<div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' +
+              interPageLinksHtml +
               socialHtml +
               networkHtml +
               '<div class="detail-section"><h3>Captured Console Logs</h3>' + consoleHtml + '</div>' +
@@ -1735,7 +1827,62 @@ export function renderCrawlHtmlReport(report, options = {}) {
           renderPages();
         });
       });
+
+      tbody.querySelectorAll('[data-link-tab]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.linkTab = btn.getAttribute('data-link-tab');
+          renderPages();
+        });
+      });
+
+      tbody.querySelectorAll('[data-jump-page]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          jumpToPage(el.getAttribute('data-jump-page'));
+        });
+      });
+
+      tbody.querySelectorAll('[data-open-page-graph]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sk = btn.getAttribute('data-open-page-graph');
+          switchTab('sites');
+          if (typeof window.__openSitePageGraph === 'function') {
+            window.__openSitePageGraph(sk);
+          }
+        });
+      });
     }
+
+    function jumpToPage(url) {
+      switchTab('pages');
+      state.search = '';
+      state.category = 'all';
+      state.site = 'all';
+      state.status = 'all';
+      state.expandedUrl = url;
+      state.linkTab = 'incoming';
+      state.logFilter = 'all';
+      state.socialIdx = 0;
+      state.netFilter = 'all';
+      // Ensure ancestors of the target URL are expanded
+      const norm = normTreeUrl(url);
+      let idx = norm.length;
+      while (idx > 8) {
+        const cut = Math.max(norm.lastIndexOf('/', idx - 1), norm.lastIndexOf('?', idx - 1));
+        if (cut <= 8) break;
+        state.collapsedNodes.delete(norm.slice(0, cut));
+        idx = cut;
+      }
+      syncInputs();
+      renderPages();
+      setTimeout(() => {
+        const row = document.querySelector('tr.data-row[data-url="' + CSS.escape(url) + '"]');
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 30);
+    }
+    window.__jumpToPage = jumpToPage;
 
     function renderSites() {
       const tbody = document.getElementById('sitesBody');
@@ -1911,12 +2058,89 @@ export function renderCrawlHtmlReport(report, options = {}) {
     let hoveredIdx = -1;
     let currentNodes = [];
     let currentEdges = [];
+    let graphLevel = 'site';
+    let activeSiteKey = null;
+    let pendingSiteKey = null;
+    let enterPageGraphFn = null;
+    let lastLevelSwitchMs = 0;
+
+    window.__openSitePageGraph = (siteKey) => {
+      if (enterPageGraphFn) {
+        enterPageGraphFn(siteKey);
+      } else {
+        pendingSiteKey = siteKey;
+        initThreeSiteMap();
+      }
+    };
 
     function shortHostLabel(site) {
       const u = (site.seedUrl || site.key || '').replace(/^https?:\\/\\//i, '').replace(/\\/+$/, '');
       if (u.endsWith('.cognotik.com')) return u.replace('.cognotik.com', '');
       if (u.includes('github.io/')) return u.split('github.io/')[1];
       return u;
+    }
+
+    function shortPageLabel(page) {
+      try {
+        const u = new URL(page.finalUrl);
+        let p = (u.pathname + u.search).replace(/\\/+$/, '');
+        if (!p || p === '') return '/';
+        if (p.length > 32) {
+          const parts = p.split('/').filter(Boolean);
+          const tail = parts.slice(-2).join('/');
+          return '…/' + tail.slice(0, 28);
+        }
+        return p;
+      } catch {
+        return String(page.finalUrl || '').slice(0, 28);
+      }
+    }
+
+    function buildPageGraphData(siteKey) {
+      const pages = (REPORT_DATA.pages || []).filter((p) => p.siteKey === siteKey);
+      const norm = (u) => String(u || '').trim().replace(/\\/+$/, '');
+      const idxByNorm = new Map(pages.map((p, i) => [norm(p.finalUrl), i]));
+      const edgeMap = new Map();
+
+      const addEdge = (a, b, kind) => {
+        if (a === undefined || b === undefined || a === b) return;
+        const u = Math.min(a, b);
+        const v = Math.max(a, b);
+        const id = u + '-' + v;
+        const existing = edgeMap.get(id);
+        if (existing) {
+          existing.weight++;
+          if (kind === 'link') existing.kind = 'link';
+        } else {
+          edgeMap.set(id, { u, v, weight: 1, kind });
+        }
+      };
+
+      pages.forEach((p, i) => {
+        for (const l of p.links?.outgoing || []) {
+          if (l.inCrawl && l.sameSite) {
+            addEdge(i, idxByNorm.get(norm(l.url)), 'link');
+          }
+        }
+      });
+
+      // Also add structural prefix-parent links as secondary edges for pages without direct HTML links
+      pages.forEach((p, i) => {
+        const n = norm(p.finalUrl);
+        let idx = n.length;
+        while (idx > 8) {
+          const cut = Math.max(n.lastIndexOf('/', idx - 1), n.lastIndexOf('?', idx - 1));
+          if (cut <= 8) break;
+          const cand = n.slice(0, cut);
+          if (idxByNorm.has(cand) && idxByNorm.get(cand) !== i) {
+            addEdge(i, idxByNorm.get(cand), 'tree');
+            break;
+          }
+          idx = cut;
+        }
+      });
+
+      return { pages, edges: [...edgeMap.values()] };
     }
 
     function buildGraphData(includeModuleParents) {
@@ -2165,13 +2389,141 @@ export function renderCrawlHtmlReport(report, options = {}) {
 
       let solveSeed = 0;
 
+      function updateToolbarAndLegend() {
+        const backBtn = document.getElementById('graphBackBtn');
+        const filterBtn = document.getElementById('graphFilterTableBtn');
+        const modWrap = document.getElementById('graphModuleEdgesWrap');
+        const titleEl = document.getElementById('graphTitle');
+        const subEl = document.getElementById('graphSubtitle');
+        const legendEl = document.getElementById('graphLegend');
+
+        if (graphLevel === 'page' && activeSiteKey) {
+          const siteObj = (REPORT_DATA.sites || []).find((s) => s.key === activeSiteKey);
+          backBtn.style.display = '';
+          filterBtn.style.display = '';
+          modWrap.style.display = 'none';
+          titleEl.textContent = '3D Page Graph: ' + (siteObj ? shortHostLabel(siteObj) : activeSiteKey);
+          subEl.textContent = 'Inter-page links held at distance = 1.0 • Click any page node to inspect • Zoom far out or click Back for Site Graph';
+          legendEl.innerHTML =
+            '<span><span class="legend-dot" style="background:#34d399"></span>Healthy</span>' +
+            '<span><span class="legend-dot" style="background:#fbbf24"></span>Warning</span>' +
+            '<span><span class="legend-dot" style="background:#f87171"></span>Error</span>' +
+            '<span><span class="legend-dot" style="background:#60a5fa"></span>Site Root</span>';
+        } else {
+          backBtn.style.display = 'none';
+          filterBtn.style.display = 'none';
+          modWrap.style.display = 'inline-flex';
+          titleEl.textContent = '3D Site Map (Three.js)';
+          subEl.textContent = 'Solved to maximize node separation while holding related sites at exact distance = 1.0 • Click or zoom into any site for its Page Graph';
+          legendEl.innerHTML =
+            '<span><span class="legend-dot" style="background:#60a5fa"></span>Webring</span>' +
+            '<span><span class="legend-dot" style="background:#22d3ee"></span>*.cognotik.com</span>' +
+            '<span><span class="legend-dot" style="background:#a78bfa"></span>GitHub Pages</span>' +
+            '<span><span class="legend-dot" style="background:#f87171"></span>Has Errors</span>';
+        }
+      }
+
       function rebuildScene() {
         for (const m of nodeMeshes) scene.remove(m);
-        if (edgeLines) scene.remove(edgeLines);
-        if (secondaryEdgeLines) scene.remove(secondaryEdgeLines);
+        if (edgeLines) { scene.remove(edgeLines); edgeLines = null; }
+        if (secondaryEdgeLines) { scene.remove(secondaryEdgeLines); secondaryEdgeLines = null; }
         nodeMeshes = [];
         labelsRoot.innerHTML = '';
         labelEls = [];
+        hoveredIdx = -1;
+        tooltip.style.display = 'none';
+        updateToolbarAndLegend();
+
+        if (graphLevel === 'page' && activeSiteKey) {
+          const { pages, edges } = buildPageGraphData(activeSiteKey);
+          currentNodes = pages;
+          currentEdges = edges;
+
+          const solved = solveUnitDistance3D(pages.length, edges, solveSeed);
+          const pos = solved.pos;
+
+          const linkVerts = [];
+          const treeVerts = [];
+          for (const e of edges) {
+            const arr = e.kind === 'link' ? linkVerts : treeVerts;
+            arr.push(
+              pos[e.u * 3], pos[e.u * 3 + 1], pos[e.u * 3 + 2],
+              pos[e.v * 3], pos[e.v * 3 + 1], pos[e.v * 3 + 2]
+            );
+          }
+
+          if (linkVerts.length) {
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(linkVerts, 3));
+            edgeLines = new THREE.LineSegments(
+              g,
+              new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+            );
+            scene.add(edgeLines);
+          }
+          if (treeVerts.length) {
+            const g2 = new THREE.BufferGeometry();
+            g2.setAttribute('position', new THREE.Float32BufferAttribute(treeVerts, 3));
+            secondaryEdgeLines = new THREE.LineSegments(
+              g2,
+              new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.25 })
+            );
+            scene.add(secondaryEdgeLines);
+          }
+
+          const rootNorm = activeSiteKey.replace(/\\/+$/, '');
+          pages.forEach((p, i) => {
+            const inCount = p.links?.incomingCount || 0;
+            const isRoot = p.finalUrl.replace(/\\/+$/, '') === rootNorm;
+            const radius = (isRoot ? 0.095 : 0.045) + Math.min(0.06, Math.log10(inCount + 1) * 0.032);
+            const color =
+              p.health.status === 'error'
+                ? 0xf87171
+                : p.health.status === 'warning'
+                  ? 0xfbbf24
+                  : 0x34d399;
+
+            const mesh = new THREE.Mesh(
+              new THREE.SphereGeometry(radius, 20, 20),
+              new THREE.MeshStandardMaterial({
+                color,
+                roughness: 0.32,
+                metalness: 0.12,
+                emissive: color,
+                emissiveIntensity: isRoot ? 0.35 : 0.2,
+              })
+            );
+            mesh.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+            mesh.userData = { nodeIndex: i, baseRadius: radius, isRoot };
+
+            if (isRoot) {
+              const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(radius * 1.45, 0.009, 12, 32),
+                new THREE.MeshBasicMaterial({ color: 0x60a5fa })
+              );
+              mesh.add(ring);
+            }
+
+            scene.add(mesh);
+            nodeMeshes.push(mesh);
+
+            const lbl = document.createElement('div');
+            lbl.className = 'graph-label';
+            lbl.textContent = shortPageLabel(p);
+            labelsRoot.appendChild(lbl);
+            labelEls.push(lbl);
+          });
+
+          const linkEdgeCount = edges.filter((e) => e.kind === 'link').length;
+          hud.classList.remove('error');
+          hud.textContent =
+            'Pages: ' + pages.length +
+            ' | Inter-page links: ' + linkEdgeCount +
+            ' (total edges: ' + edges.length + ')' +
+            ' | Edge length: ' + solved.meanEdge.toFixed(3) +
+            ' (max Δ ' + solved.maxErr.toFixed(4) + ')';
+          return;
+        }
 
         const includeMod = document.getElementById('graphModuleEdges').checked;
         const { sites, edges } = buildGraphData(includeMod);
@@ -2232,7 +2584,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
             })
           );
           mesh.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
-          mesh.userData = { siteIndex: i, baseRadius: radius };
+          mesh.userData = { nodeIndex: i, baseRadius: radius };
 
           if (s.stats?.consoleErrors > 0 || s.crawlError) {
             const ring = new THREE.Mesh(
@@ -2258,16 +2610,45 @@ export function renderCrawlHtmlReport(report, options = {}) {
           labelEls.push(lbl);
         });
 
+        hud.classList.remove('error');
         hud.textContent =
-          'Nodes: ' + sites.length +
+          'Sites: ' + sites.length +
           ' | Related edges: ' + edges.length +
           ' | Edge length: ' + solved.meanEdge.toFixed(3) +
           ' (max Δ ' + solved.maxErr.toFixed(4) + ')';
       }
 
-      rebuildScene();
+      function enterPageGraph(siteKey) {
+        graphLevel = 'page';
+        activeSiteKey = siteKey;
+        lastLevelSwitchMs = Date.now();
+        rebuildScene();
+        camera.position.set(0, 1.3, 4.2);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      }
 
-      // Raycasting for hover tooltip + click-to-filter
+      function exitPageGraph() {
+        graphLevel = 'site';
+        activeSiteKey = null;
+        lastLevelSwitchMs = Date.now();
+        rebuildScene();
+        camera.position.set(0, 1.4, 4.4);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      }
+
+      enterPageGraphFn = enterPageGraph;
+
+      if (pendingSiteKey) {
+        const sk = pendingSiteKey;
+        pendingSiteKey = null;
+        enterPageGraph(sk);
+      } else {
+        rebuildScene();
+      }
+
+      // Raycasting for hover tooltip + click (Site -> Page Graph, Page -> Inspect Page)
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2(-99, -99);
 
@@ -2279,22 +2660,37 @@ export function renderCrawlHtmlReport(report, options = {}) {
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(nodeMeshes, false);
         if (hits.length > 0) {
-          const idx = hits[0].object.userData.siteIndex;
+          const idx = hits[0].object.userData.nodeIndex;
           hoveredIdx = idx;
           canvas.style.cursor = 'pointer';
-          const s = currentNodes[idx];
           tooltip.style.display = 'block';
-          tooltip.style.left = Math.min(rect.width - 280, ev.clientX - rect.left + 14) + 'px';
+          tooltip.style.left = Math.min(rect.width - 300, ev.clientX - rect.left + 14) + 'px';
           tooltip.style.top = Math.max(10, ev.clientY - rect.top - 12) + 'px';
-          tooltip.innerHTML =
-            '<div style="font-weight:700;margin-bottom:3px">' + (s.label || s.host) + '</div>' +
-            '<div style="font-family:var(--mono);font-size:11px;color:#93c5fd;margin-bottom:5px">' + s.seedUrl + '</div>' +
-            '<div style="font-size:11.5px;color:#cbd5e1">' +
-              s.stats.pageCount + ' page(s) • ' +
-              s.stats.consoleErrors + ' console err • ' +
-              s.stats.consoleWarnings + ' warn' +
-            '</div>' +
-            '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Click node to filter Page-Level Map</div>';
+
+          if (graphLevel === 'page') {
+            const p = currentNodes[idx];
+            const title = p.playwright?.renderedTitle || p.sitedr?.title || shortPageLabel(p);
+            const inC = p.links?.incomingCount || 0;
+            const outC = p.links?.outgoingCount || 0;
+            tooltip.innerHTML =
+              '<div style="font-weight:700;margin-bottom:3px">' + title.slice(0, 70) + '</div>' +
+              '<div style="font-family:var(--mono);font-size:11px;color:#93c5fd;margin-bottom:5px;word-break:break-all">' + p.finalUrl + '</div>' +
+              '<div style="font-size:11.5px;color:#cbd5e1">' +
+                'Incoming: ' + inC + ' • Outgoing: ' + outC + ' • HTTP ' + (p.httpStatus ?? p.sitedr?.status ?? 0) +
+              '</div>' +
+              '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Click node to inspect page details</div>';
+          } else {
+            const s = currentNodes[idx];
+            tooltip.innerHTML =
+              '<div style="font-weight:700;margin-bottom:3px">' + (s.label || s.host) + '</div>' +
+              '<div style="font-family:var(--mono);font-size:11px;color:#93c5fd;margin-bottom:5px">' + s.seedUrl + '</div>' +
+              '<div style="font-size:11.5px;color:#cbd5e1">' +
+                s.stats.pageCount + ' page(s) • ' +
+                s.stats.consoleErrors + ' console err • ' +
+                s.stats.consoleWarnings + ' warn' +
+              '</div>' +
+              '<div style="font-size:11px;color:#94a3b8;margin-top:4px">Click or zoom in to open 3D Page Graph</div>';
+          }
         } else {
           hoveredIdx = -1;
           canvas.style.cursor = 'grab';
@@ -2303,11 +2699,18 @@ export function renderCrawlHtmlReport(report, options = {}) {
       });
 
       canvas.addEventListener('click', () => {
-        if (hoveredIdx >= 0 && currentNodes[hoveredIdx]) {
-          window.__selectSiteFromMap(currentNodes[hoveredIdx].key);
+        if (hoveredIdx < 0 || !currentNodes[hoveredIdx]) return;
+        if (graphLevel === 'site') {
+          enterPageGraph(currentNodes[hoveredIdx].key);
+        } else {
+          window.__jumpToPage(currentNodes[hoveredIdx].finalUrl);
         }
       });
 
+      document.getElementById('graphBackBtn').addEventListener('click', exitPageGraph);
+      document.getElementById('graphFilterTableBtn').addEventListener('click', () => {
+        if (activeSiteKey) window.__selectSiteFromMap(activeSiteKey);
+      });
       document.getElementById('graphModuleEdges').addEventListener('change', rebuildScene);
       document.getElementById('graphAutoRotate').addEventListener('change', (e) => {
         controls.autoRotate = e.target.checked;
@@ -2321,6 +2724,28 @@ export function renderCrawlHtmlReport(report, options = {}) {
         controls.target.set(0, 0, 0);
         controls.update();
       });
+
+      // Zoom-in / zoom-out semantic level transition
+      canvas.addEventListener('wheel', (ev) => {
+        if (Date.now() - lastLevelSwitchMs < 1100) return;
+        if (graphLevel === 'site' && ev.deltaY < 0) {
+          // Zooming in: if camera gets close to a site node, drill into its Page Graph
+          let nearestIdx = -1;
+          let nearestDist = Infinity;
+          for (let i = 0; i < nodeMeshes.length; i++) {
+            const d = camera.position.distanceTo(nodeMeshes[i].position);
+            if (d < nearestDist) { nearestDist = d; nearestIdx = i; }
+          }
+          if (nearestIdx >= 0 && nearestDist < 0.72) {
+            enterPageGraph(currentNodes[nearestIdx].key);
+          }
+        } else if (graphLevel === 'page' && ev.deltaY > 0) {
+          // Zooming far out: return to Site Graph
+          if (camera.position.length() > 9.0) {
+            exitPageGraph();
+          }
+        }
+      }, { passive: true });
 
       window.addEventListener('resize', () => {
         if (stage.offsetParent === null) return;
@@ -2337,7 +2762,6 @@ export function renderCrawlHtmlReport(report, options = {}) {
         if (stage.offsetParent === null) return;
         controls.update();
 
-        // Keep halo rings facing camera
         for (let i = 0; i < nodeMeshes.length; i++) {
           const m = nodeMeshes[i];
           const targetScale = i === hoveredIdx ? 1.38 : 1.0;
@@ -2347,13 +2771,17 @@ export function renderCrawlHtmlReport(report, options = {}) {
 
         renderer.render(scene, camera);
 
-        // Project 3D node positions to 2D crisp labels
         const rw = stage.clientWidth;
         const rh = stage.clientHeight;
+        const hideCrowdLabels = graphLevel === 'page' && nodeMeshes.length > 35;
         for (let i = 0; i < nodeMeshes.length; i++) {
           projVec.copy(nodeMeshes[i].position).project(camera);
           const lbl = labelEls[i];
-          if (projVec.z > 1) {
+          const isImportant =
+            i === hoveredIdx ||
+            (graphLevel === 'site' && (currentNodes[i].category === 'webring' || currentNodes[i].category === 'seed')) ||
+            (graphLevel === 'page' && (nodeMeshes[i].userData.isRoot || (currentNodes[i].links?.incomingCount || 0) >= 5));
+          if (projVec.z > 1 || (hideCrowdLabels && !isImportant)) {
             lbl.style.display = 'none';
           } else {
             const x = (projVec.x * 0.5 + 0.5) * rw;
@@ -2361,7 +2789,6 @@ export function renderCrawlHtmlReport(report, options = {}) {
             lbl.style.display = 'block';
             lbl.style.left = x + 'px';
             lbl.style.top = y + 'px';
-            const isImportant = i === hoveredIdx || currentNodes[i].category === 'webring' || currentNodes[i].category === 'seed';
             lbl.style.opacity = isImportant ? '1' : '0.78';
             lbl.style.zIndex = i === hoveredIdx ? '10' : '1';
           }

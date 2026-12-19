@@ -836,6 +836,74 @@ export function renderCrawlHtmlReport(report, options = {}) {
       color: var(--accent);
     }
     .link-jump:hover { text-decoration: underline; }
+
+    /* Compact Row Icon & Icon Variants Grid */
+    .page-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 2px;
+    }
+    .page-favicon {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      border-radius: 4px;
+      object-fit: contain;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-subtle);
+      padding: 1px;
+    }
+    .page-favicon-missing {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      border-radius: 4px;
+      border: 1px dashed var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+    .icon-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+    .icon-card.broken { border-color: var(--crit); }
+    .icon-preview-box {
+      height: 64px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background-image:
+        linear-gradient(45deg, rgba(148,163,184,0.14) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148,163,184,0.14) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.14) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.14) 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .icon-preview-img {
+      max-width: 48px;
+      max-height: 48px;
+      object-fit: contain;
+      cursor: zoom-in;
+    }
   </style>
 </head>
 <body>
@@ -987,6 +1055,43 @@ export function renderCrawlHtmlReport(report, options = {}) {
       collapsedNodes: new Set(),
       treeInitialized: false,
     };
+
+    const detailCache = new Map();
+
+    function ensurePageDetail(p) {
+      if (!p || !p.detailPath) return null;
+      const existing = detailCache.get(p.detailPath);
+      if (existing) return existing;
+      const entry = { status: 'loading', data: null, error: null };
+      detailCache.set(p.detailPath, entry);
+      fetch(p.detailPath)
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + p.detailPath);
+          return res.json();
+        })
+        .then((data) => {
+          entry.status = 'loaded';
+          entry.data = data;
+          if (state.expandedUrl === p.finalUrl) renderPages();
+        })
+        .catch((err) => {
+          console.error('[SiteMap Detail] Failed to load sidecar detail JSON:', p.detailPath, err);
+          entry.status = 'error';
+          entry.error = String(err?.message || err);
+          if (state.expandedUrl === p.finalUrl) renderPages();
+        });
+      return entry;
+    }
+
+    function pageErrorCountOf(pw) {
+      if (!pw) return 0;
+      return typeof pw.pageErrorCount === 'number' ? pw.pageErrorCount : (pw.pageErrors?.length || 0);
+    }
+
+    function failedReqCountOf(pw) {
+      if (!pw) return 0;
+      return typeof pw.failedRequestCount === 'number' ? pw.failedRequestCount : (pw.failedRequests?.length || 0);
+    }
 
     function normTreeUrl(raw) {
       return String(raw || '').trim().replace(/\\/+$/, '');
@@ -1206,7 +1311,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
         return (
           st === 0 ||
           st >= 400 ||
-          (pw && (pw.consoleCounts.error > 0 || pw.consoleCounts.warning > 0 || pw.pageErrors.length > 0 || !pw.loaded))
+          (pw && (pw.consoleCounts.error > 0 || pw.consoleCounts.warning > 0 || pageErrorCountOf(pw) > 0 || !pw.loaded))
         );
       });
 
@@ -1220,9 +1325,10 @@ export function renderCrawlHtmlReport(report, options = {}) {
         .map((p) => {
           const badges = [];
           const st = p.httpStatus ?? p.sitedr?.status ?? 0;
+          const peCount = pageErrorCountOf(p.playwright);
           if (st === 0 || st >= 400) badges.push('<span class="badge crit">HTTP ' + st + '</span>');
-          if (p.playwright?.pageErrors?.length) {
-            badges.push('<span class="badge crit">' + p.playwright.pageErrors.length + ' pageErr</span>');
+          if (peCount > 0) {
+            badges.push('<span class="badge crit">' + peCount + ' pageErr</span>');
           }
           if (p.playwright?.consoleCounts?.error) {
             badges.push('<span class="badge crit">' + p.playwright.consoleCounts.error + ' err</span>');
@@ -1231,9 +1337,8 @@ export function renderCrawlHtmlReport(report, options = {}) {
             badges.push('<span class="badge warn">' + p.playwright.consoleCounts.warning + ' warn</span>');
           }
           const firstMsg =
-            p.playwright?.pageErrors?.[0]?.message ||
-            p.playwright?.consoleLogs?.find((l) => l.type === 'error')?.text ||
-            p.playwright?.consoleLogs?.find((l) => l.type === 'warning')?.text ||
+            p.health?.issues?.find((i) => i.severity === 'error')?.message ||
+            p.health?.issues?.[0]?.message ||
             p.playwright?.loadError ||
             'HTTP ' + st;
           return (
@@ -1291,10 +1396,10 @@ export function renderCrawlHtmlReport(report, options = {}) {
         if (state.status === 'warning' && p.health.status !== 'warning') return false;
         if (state.status === 'issues' && p.health.status === 'healthy') return false;
         if (state.status === 'healthy' && p.health.status !== 'healthy') return false;
-        if (state.status === 'console-error' && !(pw && (pw.consoleCounts.error > 0 || pw.pageErrors.length > 0))) return false;
+        if (state.status === 'console-error' && !(pw && (pw.consoleCounts.error > 0 || pageErrorCountOf(pw) > 0))) return false;
         if (state.status === 'console-warn' && !(pw && pw.consoleCounts.warning > 0)) return false;
-        if (state.status === 'page-error' && !(pw && pw.pageErrors.length > 0)) return false;
-        if (state.status === 'http-error' && !(st === 0 || st >= 400 || (pw && pw.failedRequests.length > 0))) return false;
+        if (state.status === 'page-error' && !(pw && pageErrorCountOf(pw) > 0)) return false;
+        if (state.status === 'http-error' && !(st === 0 || st >= 400 || (pw && failedReqCountOf(pw) > 0))) return false;
         if (state.status === 'sitedr-issue' && !(sd && (sd.diagCounts.error > 0 || sd.diagCounts.warning > 0))) return false;
 
         if (q) {
@@ -1303,11 +1408,10 @@ export function renderCrawlHtmlReport(report, options = {}) {
             p.url,
             p.siteLabel,
             p.siteHost,
+            p.title,
             pw?.renderedTitle,
             sd?.title,
             ...(p.health.issues || []).map((i) => i.message),
-            ...(pw?.consoleLogs || []).map((l) => l.text),
-            ...(pw?.pageErrors || []).map((e) => e.message),
           ]
             .filter(Boolean)
             .join(' ')
@@ -1321,9 +1425,12 @@ export function renderCrawlHtmlReport(report, options = {}) {
     function renderDetailRow(p) {
       const pw = p.playwright;
       const sd = p.sitedr;
+      const sidecar = p.detailPath ? ensurePageDetail(p) : null;
+      const d = sidecar?.status === 'loaded' ? sidecar.data : null;
 
-      const snapHtml = pw?.snapshotPath
-        ? '<img class="detail-snap" src="' + esc(pw.snapshotPath) + '" data-lightbox="' + esc(pw.snapshotPath) + '" data-caption="' + esc(p.finalUrl) + '" alt="Snapshot" />'
+      const snapPath = p.snapshotPath || pw?.snapshotPath || null;
+      const snapHtml = snapPath
+        ? '<img class="detail-snap" src="' + esc(snapPath) + '" data-lightbox="' + esc(snapPath) + '" data-caption="' + esc(p.finalUrl) + '" alt="Snapshot" />'
         : '<div class="thumb-placeholder" style="width:100%;height:180px">No snapshot captured</div>';
 
       const issuesHtml = p.health.issues.length
@@ -1338,9 +1445,83 @@ export function renderCrawlHtmlReport(report, options = {}) {
             .join('')
         : '<div class="muted">No warnings or errors detected on this page.</div>';
 
+      if (p.detailPath && sidecar && sidecar.status !== 'loaded') {
+        const statusBody =
+          sidecar.status === 'loading'
+            ? '<div class="finding-item muted">Loading fine-grained console, network, icon, and link details from <span class="mono">' + esc(p.detailPath) + '</span>...</div>'
+            : '<div class="finding-item" style="border-color:var(--crit)"><strong>Could not fetch sidecar detail file</strong> (<span class="mono">' + esc(p.detailPath) + '</span>): ' + esc(sidecar.error) + '<div class="muted" style="margin-top:4px">If viewing locally via file://, serve this folder over HTTP (e.g. <span class="mono">npx serve</span> or <span class="mono">python3 -m http.server</span>).</div></div>';
+        return (
+          '<tr class="detail-row"><td colspan="6">' +
+            '<div class="detail-grid">' +
+              '<div>' + snapHtml + '</div>' +
+              '<div style="min-width:0"><div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' + statusBody + '</div>' +
+            '</div>' +
+          '</td></tr>'
+        );
+      }
+
+      // Merge sidecar details with inline fallbacks
+      const consoleLogs = d?.consoleLogs ?? pw?.consoleLogs ?? [];
+      const consoleCounts = d?.consoleCounts ?? pw?.consoleCounts ?? { error: 0, warning: 0, total: 0 };
+      const pageErrors = d?.pageErrors ?? pw?.pageErrors ?? [];
+      const failedRequests = d?.failedRequests ?? pw?.failedRequests ?? [];
+      const httpErrors = d?.httpErrors ?? pw?.httpErrors ?? [];
+      const networkAssets = d?.networkAssets ?? pw?.networkAssets ?? [];
+      const networkSummary = d?.networkSummary ?? pw?.networkSummary ?? null;
+      const icons = d?.icons ?? pw?.icons ?? [];
+      const iconSummary = d?.iconSummary ?? p.icon ?? null;
+      const linksObj = d?.links ?? p.links ?? { incoming: [], outgoing: [], incomingCount: 0, outgoingCount: 0 };
+      const socialObj = d?.social ?? sd?.social ?? null;
+      const diagnostics = d?.diagnostics ?? sd?.diagnostics ?? [];
+      const observers = d?.observers ?? sd?.observers ?? [];
+
+      let iconsHtml = '';
+      if (icons.length > 0 || iconSummary) {
+        const uniqMsg =
+          iconSummary && iconSummary.okCount > 1
+            ? (iconSummary.uniqueHashes === 1
+                ? '<span class="badge ok">All ' + iconSummary.okCount + ' OK variants byte-identical</span>'
+                : '<span class="badge info">' + iconSummary.uniqueHashes + ' distinct hashes across ' + iconSummary.okCount + ' OK variants</span>')
+            : '';
+        const cardsHtml = icons.length
+          ? '<div class="icon-grid">' +
+            icons
+              .map((ic) => {
+                const dimText = ic.width && ic.height ? ic.width + '×' + ic.height : (ic.sizes || 'n/a');
+                const preview = ic.ok
+                  ? '<img class="icon-preview-img" src="' + esc(ic.url) + '" data-lightbox="' + esc(ic.url) + '" data-caption="Icon (' + esc(ic.rel) + ' • ' + esc(ic.format) + '): ' + esc(ic.url) + '" alt="Icon variant" />'
+                  : '<span class="log-error" style="font-size:11px;padding:4px;text-align:center">' + esc(ic.error || ('HTTP ' + ic.status)) + '</span>';
+                return (
+                  '<div class="icon-card' + (ic.ok ? '' : ' broken') + '">' +
+                    '<div class="icon-preview-box">' + preview + '</div>' +
+                    '<div style="display:flex;gap:4px;flex-wrap:wrap">' +
+                      '<span class="badge ' + (ic.ok ? 'accent' : 'crit') + '">' + esc(ic.format || 'ICON') + '</span>' +
+                      httpBadge(ic.status) +
+                      (ic.sizes ? '<span class="badge info">' + esc(ic.sizes) + '</span>' : '') +
+                    '</div>' +
+                    '<div style="font-weight:600">' + esc(ic.rel || ic.source || 'icon') + '</div>' +
+                    '<div class="muted" style="font-family:var(--mono);font-size:10.5px">' +
+                      'actual: ' + esc(dimText) + ' • ' + formatBytes(ic.byteSize) +
+                      (ic.hash ? '<br/>sha256: ' + esc(ic.hash) : '') +
+                    '</div>' +
+                    '<div class="mono" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(ic.url) + '">' +
+                      '<a href="' + esc(ic.url) + '" target="_blank" rel="noopener">' + esc(shortAssetLabel(ic.url)) + '</a>' +
+                    '</div>' +
+                  '</div>'
+                );
+              })
+              .join('') +
+            '</div>'
+          : '<div class="muted">No icon declarations or /favicon.ico found on this page.</div>';
+        iconsHtml =
+          '<div class="detail-section"><h3>Site &amp; Page Icons (' + icons.length + ' variant' + (icons.length === 1 ? '' : 's') + ') ' + uniqMsg + '</h3>' +
+          cardsHtml +
+          '</div>';
+      }
+
       let consoleHtml = '<div class="muted">Playwright was not run on this page.</div>';
       if (pw) {
-        const logs = pw.consoleLogs || [];
+        const logs = consoleLogs;
         const filteredLogs =
           state.logFilter === 'all'
             ? logs
@@ -1358,10 +1539,10 @@ export function renderCrawlHtmlReport(report, options = {}) {
                 f === 'all'
                   ? 'All (' + logs.length + ')'
                   : f === 'error'
-                    ? 'Errors (' + pw.consoleCounts.error + ')'
+                    ? 'Errors (' + consoleCounts.error + ')'
                     : f === 'warning'
-                      ? 'Warnings (' + pw.consoleCounts.warning + ')'
-                      : 'Log/Info (' + (logs.length - pw.consoleCounts.error - pw.consoleCounts.warning) + ')';
+                      ? 'Warnings (' + consoleCounts.warning + ')'
+                      : 'Log/Info (' + (logs.length - consoleCounts.error - consoleCounts.warning) + ')';
               return (
                 '<button class="btn ' + (state.logFilter === f ? 'active' : '') + '" data-log-filter="' + f + '">' +
                 label +
@@ -1388,9 +1569,9 @@ export function renderCrawlHtmlReport(report, options = {}) {
       }
 
       const pageErrorsHtml =
-        pw && pw.pageErrors.length
-          ? '<div class="detail-section"><h3>Uncaught Page Errors (' + pw.pageErrors.length + ')</h3><div class="console-box">' +
-            pw.pageErrors
+        pageErrors.length
+          ? '<div class="detail-section"><h3>Uncaught Page Errors (' + pageErrors.length + ')</h3><div class="console-box">' +
+            pageErrors
               .map(
                 (e) =>
                   '<div class="log-line log-error"><strong>[PAGEERROR]</strong> ' +
@@ -1402,20 +1583,20 @@ export function renderCrawlHtmlReport(report, options = {}) {
             '</div></div>'
           : '';
 
-      const netIssues = [...(pw?.failedRequests || []), ...(pw?.httpErrors || [])];
+      const netIssues = [...failedRequests, ...httpErrors];
       const netHtml = netIssues.length
         ? '<div class="detail-section"><h3>Failed Requests &amp; HTTP &gt;= 400 Subresources (' + netIssues.length + ')</h3><div class="console-box">' +
-          (pw?.failedRequests || [])
+          failedRequests
             .map((r) => '<div class="log-line log-error">[FAILED ' + esc(r.method) + ' ' + esc(r.resourceType) + '] ' + esc(r.url) + ' — ' + esc(r.failure) + '</div>')
             .join('') +
-          (pw?.httpErrors || [])
+          httpErrors
             .map((r) => '<div class="log-line log-warning">[HTTP ' + esc(r.status) + ' ' + esc(r.resourceType) + '] ' + esc(r.url) + '</div>')
             .join('') +
           '</div></div>'
         : '';
 
-      const socialCards = sd?.social?.cards || [];
-      const missingTags = sd?.social?.missingTags || [];
+      const socialCards = socialObj?.cards || [];
+      const missingTags = socialObj?.missingTags || [];
       let socialHtml = '';
       if (socialCards.length > 0 || missingTags.length > 0) {
         const activeIdx = Math.min(state.socialIdx, Math.max(0, socialCards.length - 1));
@@ -1482,8 +1663,8 @@ export function renderCrawlHtmlReport(report, options = {}) {
         socialHtml = '<div class="detail-section"><h3>Social Preview</h3>' + platformBtns + cardBody + missingHtml + '</div>';
       }
 
-      const assets = pw?.networkAssets || [];
-      const netSum = pw?.networkSummary;
+      const assets = networkAssets;
+      const netSum = networkSummary;
       let networkHtml = '';
       if (assets.length > 0) {
         const filteredAssets = assets.filter((a) => {
@@ -1556,7 +1737,6 @@ export function renderCrawlHtmlReport(report, options = {}) {
           '</tbody></table></div></div>';
       }
 
-      const linksObj = p.links || { incoming: [], outgoing: [], incomingCount: 0, outgoingCount: 0, inCrawlOutCount: 0, externalOutCount: 0 };
       const inLinks = linksObj.incoming || [];
       const outLinks = linksObj.outgoing || [];
       const outInCrawl = outLinks.filter((l) => l.inCrawl);
@@ -1613,7 +1793,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
         linkTabBtns +
         '<div class="links-box">' + linkRowsHtml + '</div></div>';
 
-      const sdDiags = (sd?.diagnostics || []).filter((d) => d.severity === 'error' || d.severity === 'warning');
+      const sdDiags = diagnostics.filter((d) => d.severity === 'error' || d.severity === 'warning');
       const sdHtml = sdDiags.length
         ? '<div class="detail-section"><h3>Site Doctor Diagnostics (' + sdDiags.length + ' warnings/errors)</h3>' +
           sdDiags
@@ -1630,9 +1810,9 @@ export function renderCrawlHtmlReport(report, options = {}) {
           '</div>'
         : '';
 
-      const observersHtml = sd?.observers?.length
+      const observersHtml = observers.length
         ? '<div class="detail-section"><h3>Site Doctor Observers</h3><div class="observers-grid">' +
-          sd.observers
+          observers
             .map(
               (o) =>
                 '<div class="observer-card"><strong>' + esc(o.label) + '</strong><div class="muted" style="margin-top:3px">' + esc(o.verdict) + '</div></div>'
@@ -1656,6 +1836,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
             '</div>' +
             '<div style="min-width:0">' +
               '<div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' +
+              iconsHtml +
               interPageLinksHtml +
               socialHtml +
               networkHtml +
@@ -1707,10 +1888,12 @@ export function renderCrawlHtmlReport(report, options = {}) {
 
         const rtBadges = [];
         if (pw) {
-          if (pw.pageErrors.length > 0) rtBadges.push('<span class="badge crit">' + pw.pageErrors.length + ' pageErr</span>');
+          const peC = pageErrorCountOf(pw);
+          const frC = failedReqCountOf(pw);
+          if (peC > 0) rtBadges.push('<span class="badge crit">' + peC + ' pageErr</span>');
           if (pw.consoleCounts.error > 0) rtBadges.push('<span class="badge crit">' + pw.consoleCounts.error + ' err</span>');
           if (pw.consoleCounts.warning > 0) rtBadges.push('<span class="badge warn">' + pw.consoleCounts.warning + ' warn</span>');
-          if (pw.failedRequests.length > 0) rtBadges.push('<span class="badge warn">' + pw.failedRequests.length + ' netFail</span>');
+          if (frC > 0) rtBadges.push('<span class="badge warn">' + frC + ' netFail</span>');
           if (rtBadges.length === 0) {
             rtBadges.push('<span class="badge ok">clean</span>');
           }
@@ -1745,6 +1928,13 @@ export function renderCrawlHtmlReport(report, options = {}) {
             (isCollapsed && node.subtreeWarnings > 0 ? '<span class="badge warn">' + node.subtreeWarnings + ' subtree warn</span>' : '')
           : '';
 
+        const iconHtml = p.icon?.primaryUrl
+          ? '<img class="page-favicon" loading="lazy" src="' + esc(p.icon.primaryUrl) + '" title="' + esc((p.icon.primaryFormat || 'ICON') + ' • ' + p.icon.okCount + '/' + p.icon.totalCount + ' icon variants OK') + '" alt="" onerror="this.style.display=\\'none\\'" />'
+          : '<span class="page-favicon-missing" title="No icon detected">○</span>';
+        const iconWarnBadge = p.icon && p.icon.brokenCount > 0
+          ? '<span class="badge warn">' + p.icon.brokenCount + ' broken icon</span>'
+          : '';
+
         rows.push(
           '<tr class="data-row' + (node.depth > 0 ? ' tree-child-row' : '') + '" data-url="' + esc(p.finalUrl) + '">' +
             '<td>' + snapCell + '</td>' +
@@ -1752,11 +1942,12 @@ export function renderCrawlHtmlReport(report, options = {}) {
               '<div class="tree-cell" style="padding-left:' + indentPx + 'px">' +
                 toggleHtml +
                 '<div style="min-width:0;flex:1"' + (node.depth > 0 ? ' class="tree-branch-guide"' : '') + '>' +
-                  '<div style="font-weight:600;margin-bottom:2px">' + esc(title.slice(0, 90)) + '</div>' +
+                  '<div class="page-title-row">' + iconHtml + '<span style="font-weight:600">' + esc(title.slice(0, 90)) + '</span></div>' +
                   '<div class="mono" style="font-size:11.5px;word-break:break-all"><a href="' + esc(p.finalUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">' + esc(p.finalUrl) + '</a></div>' +
                   '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">' +
                     catBadge(p.siteCategory) +
                     '<span class="badge info">' + esc(p.discoveredVia) + '</span>' +
+                    iconWarnBadge +
                     subtreeBadges +
                   '</div>' +
                 '</div>' +
@@ -2097,7 +2288,15 @@ export function renderCrawlHtmlReport(report, options = {}) {
     }
 
     function buildPageGraphData(siteKey) {
-      const pages = (REPORT_DATA.pages || []).filter((p) => p.siteKey === siteKey);
+      const allPages = REPORT_DATA.pages || [];
+      const pages = [];
+      const globalToLocal = new Map();
+      allPages.forEach((p, globalIdx) => {
+        if (p.siteKey === siteKey) {
+          globalToLocal.set(globalIdx, pages.length);
+          pages.push(p);
+        }
+      });
       const norm = (u) => String(u || '').trim().replace(/\\/+$/, '');
       const idxByNorm = new Map(pages.map((p, i) => [norm(p.finalUrl), i]));
       const edgeMap = new Map();
@@ -2116,13 +2315,21 @@ export function renderCrawlHtmlReport(report, options = {}) {
         }
       };
 
-      pages.forEach((p, i) => {
-        for (const l of p.links?.outgoing || []) {
-          if (l.inCrawl && l.sameSite) {
-            addEdge(i, idxByNorm.get(norm(l.url)), 'link');
-          }
+      if (Array.isArray(REPORT_DATA.pageEdges) && REPORT_DATA.pageEdges.length > 0) {
+        for (const [gu, gv] of REPORT_DATA.pageEdges) {
+          const lu = globalToLocal.get(gu);
+          const lv = globalToLocal.get(gv);
+          if (lu !== undefined && lv !== undefined) addEdge(lu, lv, 'link');
         }
-      });
+      } else {
+        pages.forEach((p, i) => {
+          for (const l of p.links?.outgoing || []) {
+            if (l.inCrawl && l.sameSite) {
+              addEdge(i, idxByNorm.get(norm(l.url)), 'link');
+            }
+          }
+        });
+      }
 
       // Also add structural prefix-parent links as secondary edges for pages without direct HTML links
       pages.forEach((p, i) => {

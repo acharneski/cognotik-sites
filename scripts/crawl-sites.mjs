@@ -1,0 +1,1420 @@
+#!/usr/bin/env node
+/**
+ * scripts/crawl-sites.mjs
+ *
+ * Crawls all Cognotik Web Ring sites (games, math, tools, essays), recursively
+ * discovers and crawls linked `*.cognotik.com` subdomains, and includes all
+ * GitHub Pages sites listed in `reports/module-health.json`.
+ *
+ * Uses Site Doctor (`Tools/tools/site-doctor/target/release/sitedr`) for HTTP/TLS/SEO/
+ * sitemap/robots/AI diagnostics and Playwright for rendering every discovered page,
+ * capturing a screenshot snapshot, and recording all console logs, uncaught page errors,
+ * and failed network requests.
+ *
+ * Generates:
+ *   - reports/site-map.json      (raw crawl + diagnostic + Playwright payload)
+ *   - reports/site-map.html      (self-contained interactive page-level map dashboard)
+ *   - reports/snapshots/...      (Playwright JPEG snapshots per page)
+ *
+ * Usage:
+ *   node scripts/crawl-sites.mjs [options]
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { SITES, UBERREPO_ROOT } from './sites.mjs';
+import { renderCrawlHtmlReport } from './crawl-report-html.mjs';
+
+const execFileAsync = promisify(execFile);
+const require = createRequire(import.meta.url);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const DEFAULT_SITEDR_BIN = path.join(
+  UBERREPO_ROOT,
+  'Tools',
+  'tools',
+  'site-doctor',
+  'target',
+  'release',
+  'sitedr'
+);
+
+const USE_COLOR = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+const c = {
+  reset: USE_COLOR ? '\x1b[0m' : '',
+  bold: USE_COLOR ? '\x1b[1m' : '',
+  dim: USE_COLOR ? '\x1b[2m' : '',
+  green: USE_COLOR ? '\x1b[32m' : '',
+  red: USE_COLOR ? '\x1b[31m' : '',
+  yellow: USE_COLOR ? '\x1b[33m' : '',
+  cyan: USE_COLOR ? '\x1b[36m' : '',
+};
+
+const NON_HTML_EXT_RE =
+  /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff|pdf|zip|gz|tar|tgz|7z|rar|mp3|wav|ogg|flac|mp4|webm|mov|avi|mkv|woff2?|ttf|otf|eot|css|js|mjs|cjs|map|json|xml|rss|atom|txt|csv|tsv|wasm|bin|exe|dmg|apk|deb|rpm|webmanifest|tartlet)$/i;
+
+function printHelp() {
+  console.log(`
+${c.bold}Cognotik Site Doctor + Playwright Webring Crawler${c.reset}
+
+Usage:
+  node scripts/crawl-sites.mjs [options]
+
+Options:
+  -o, --output <path>         HTML report output path (default: reports/site-map.html)
+  --json <path>               JSON report output path (default: reports/site-map.json)
+  --snapshots-dir <path>      Directory for Playwright snapshots (default: reports/snapshots)
+  --from-json <path>          Re-render HTML report from an existing JSON file (no crawl)
+  --module-health <path>      Path to module-health.json (default: reports/module-health.json)
+  --sitedr <path>             Path to sitedr binary (default: Tools/tools/site-doctor/target/release/sitedr)
+  --max-pages <n>             Max pages per site (default: 120)
+  --max-depth <n>             Max BFS crawl depth per site (default: 4)
+  --max-orphans <n>           Max sitemap-only / JS-only extra pages per site (default: 40)
+  --site-concurrency <n>      Concurrent sitedr site audits (default: 3)
+  --pw-concurrency <n>        Concurrent Playwright page loads (default: 4)
+  --pw-timeout <ms>           Playwright navigation timeout in ms (default: 20000)
+  --filter <text>             Only crawl sites whose URL, host, or label matches <text>
+  --no-github-pages           Exclude GitHub Pages sites from module-health.json
+  --no-playwright             Skip Playwright rendering, snapshots, and console capture
+  --no-sitemap-orphans        Skip inspecting sitemap-only orphan pages
+  -h, --help                  Show this help text
+`.trim());
+}
+
+function parseArgs(argv) {
+  const args = argv.slice(2);
+  const opts = {
+    output: path.join(UBERREPO_ROOT, 'reports', 'site-map.html'),
+    json: path.join(UBERREPO_ROOT, 'reports', 'site-map.json'),
+    snapshotsDir: path.join(UBERREPO_ROOT, 'reports', 'snapshots'),
+    fromJson: null,
+    moduleHealth: path.join(UBERREPO_ROOT, 'reports', 'module-health.json'),
+    sitedrBin: process.env.SITEDR_BIN || DEFAULT_SITEDR_BIN,
+    maxPages: 120,
+    maxDepth: 4,
+    maxOrphans: 40,
+    siteConcurrency: 3,
+    pwConcurrency: 4,
+    pwTimeout: 20000,
+    filter: null,
+    includeGithubPages: true,
+    usePlaywright: true,
+    includeSitemapOrphans: true,
+    help: false,
+  };
+
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-h' || a === '--help') {
+      opts.help = true;
+    } else if ((a === '-o' || a === '--output') && args[i + 1]) {
+      opts.output = path.resolve(args[++i]);
+    } else if (a.startsWith('--output=')) {
+      opts.output = path.resolve(a.slice('--output='.length));
+    } else if (a === '--json' && args[i + 1]) {
+      opts.json = path.resolve(args[++i]);
+    } else if (a.startsWith('--json=')) {
+      opts.json = path.resolve(a.slice('--json='.length));
+    } else if (a === '--snapshots-dir' && args[i + 1]) {
+      opts.snapshotsDir = path.resolve(args[++i]);
+    } else if (a.startsWith('--snapshots-dir=')) {
+      opts.snapshotsDir = path.resolve(a.slice('--snapshots-dir='.length));
+    } else if (a === '--from-json' && args[i + 1]) {
+      opts.fromJson = path.resolve(args[++i]);
+    } else if (a.startsWith('--from-json=')) {
+      opts.fromJson = path.resolve(a.slice('--from-json='.length));
+    } else if (a === '--module-health' && args[i + 1]) {
+      opts.moduleHealth = path.resolve(args[++i]);
+    } else if (a.startsWith('--module-health=')) {
+      opts.moduleHealth = path.resolve(a.slice('--module-health='.length));
+    } else if (a === '--sitedr' && args[i + 1]) {
+      opts.sitedrBin = path.resolve(args[++i]);
+    } else if (a.startsWith('--sitedr=')) {
+      opts.sitedrBin = path.resolve(a.slice('--sitedr='.length));
+    } else if (a === '--max-pages' && args[i + 1]) {
+      opts.maxPages = Math.max(1, Number.parseInt(args[++i], 10) || 120);
+    } else if (a.startsWith('--max-pages=')) {
+      opts.maxPages = Math.max(1, Number.parseInt(a.slice('--max-pages='.length), 10) || 120);
+    } else if (a === '--max-depth' && args[i + 1]) {
+      const v = Number.parseInt(args[++i], 10);
+      opts.maxDepth = Number.isNaN(v) ? 4 : Math.max(0, v);
+    } else if (a.startsWith('--max-depth=')) {
+      const v = Number.parseInt(a.slice('--max-depth='.length), 10);
+      opts.maxDepth = Number.isNaN(v) ? 4 : Math.max(0, v);
+    } else if (a === '--max-orphans' && args[i + 1]) {
+      const v = Number.parseInt(args[++i], 10);
+      opts.maxOrphans = Number.isNaN(v) ? 40 : Math.max(0, v);
+    } else if (a.startsWith('--max-orphans=')) {
+      const v = Number.parseInt(a.slice('--max-orphans='.length), 10);
+      opts.maxOrphans = Number.isNaN(v) ? 40 : Math.max(0, v);
+    } else if (a === '--site-concurrency' && args[i + 1]) {
+      opts.siteConcurrency = Math.max(1, Number.parseInt(args[++i], 10) || 3);
+    } else if (a.startsWith('--site-concurrency=')) {
+      opts.siteConcurrency = Math.max(1, Number.parseInt(a.slice('--site-concurrency='.length), 10) || 3);
+    } else if (a === '--pw-concurrency' && args[i + 1]) {
+      opts.pwConcurrency = Math.max(1, Number.parseInt(args[++i], 10) || 4);
+    } else if (a.startsWith('--pw-concurrency=')) {
+      opts.pwConcurrency = Math.max(1, Number.parseInt(a.slice('--pw-concurrency='.length), 10) || 4);
+    } else if (a === '--pw-timeout' && args[i + 1]) {
+      opts.pwTimeout = Math.max(3000, Number.parseInt(args[++i], 10) || 20000);
+    } else if (a.startsWith('--pw-timeout=')) {
+      opts.pwTimeout = Math.max(3000, Number.parseInt(a.slice('--pw-timeout='.length), 10) || 20000);
+    } else if (a === '--filter' && args[i + 1]) {
+      opts.filter = args[++i];
+    } else if (a.startsWith('--filter=')) {
+      opts.filter = a.slice('--filter='.length);
+    } else if (a === '--no-github-pages') {
+      opts.includeGithubPages = false;
+    } else if (a === '--no-playwright') {
+      opts.usePlaywright = false;
+    } else if (a === '--no-sitemap-orphans') {
+      opts.includeSitemapOrphans = false;
+    } else {
+      throw new Error(`Unknown argument: ${a}`);
+    }
+  }
+  return opts;
+}
+
+function isCognotikHost(hostname) {
+  if (!hostname) return false;
+  const h = hostname.toLowerCase();
+  return h === 'cognotik.com' || h.endsWith('.cognotik.com');
+}
+
+function isHtmlLikeUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    if (NON_HTML_EXT_RE.test(u.pathname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function normalizePageUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    u.hash = '';
+    if (isCognotikHost(u.hostname)) {
+      u.protocol = 'https:';
+    }
+    // Collapse /index.html to /
+    if (u.pathname.endsWith('/index.html')) {
+      u.pathname = u.pathname.slice(0, -'index.html'.length);
+    }
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function pageKey(rawUrl) {
+  const norm = normalizePageUrl(rawUrl);
+  if (!norm) return String(rawUrl || '').trim();
+  return norm.replace(/\/+$/, '');
+}
+
+function slugifySite(siteKey) {
+  return siteKey
+    .replace(/^https?:\/\//i, '')
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+    .slice(0, 80);
+}
+
+function hashShort(str) {
+  return crypto.createHash('sha1').update(String(str)).digest('hex').slice(0, 12);
+}
+
+/**
+ * Derive canonical site descriptor key & seed URL for a `*.cognotik.com` host.
+ */
+function cognotikSiteKey(hostname) {
+  return `https://${hostname.toLowerCase()}/`;
+}
+
+/**
+ * Derive canonical site key & scope prefix for a GitHub Pages URL.
+ */
+function githubPagesSiteDescriptor(rawUrl, mod) {
+  const u = new URL(rawUrl);
+  if (isCognotikHost(u.hostname)) {
+    return {
+      key: cognotikSiteKey(u.hostname),
+      seedUrl: cognotikSiteKey(u.hostname),
+      host: u.hostname.toLowerCase(),
+      scopePrefix: '/',
+      category: 'cognotik-linked',
+      label: mod?.path || u.hostname.toLowerCase(),
+      modulePath: mod?.path || null,
+      repoSlug: mod?.repoSlug || null,
+    };
+  }
+  // Ensure trailing slash on base path (e.g., /0x800/)
+  let basePath = u.pathname || '/';
+  if (!basePath.endsWith('/')) basePath += '/';
+  const seedUrl = `https://${u.hostname.toLowerCase()}${basePath}`;
+  return {
+    key: seedUrl,
+    seedUrl,
+    host: u.hostname.toLowerCase(),
+    scopePrefix: basePath,
+    category: 'github-pages',
+    label: mod?.path || `${u.hostname}${basePath}`,
+    modulePath: mod?.path || null,
+    repoSlug: mod?.repoSlug || null,
+  };
+}
+
+/**
+ * Check if a URL belongs within a site's crawl scope.
+ */
+function isInSiteScope(rawUrl, site) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.toLowerCase() !== site.host.toLowerCase()) return false;
+    if (site.scopePrefix && site.scopePrefix !== '/') {
+      const p = u.pathname.endsWith('/') ? u.pathname : `${u.pathname}/`;
+      return p.startsWith(site.scopePrefix) || u.pathname === site.scopePrefix.slice(0, -1);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Build initial seed site list from scripts/sites.mjs (webring) + reports/module-health.json (GitHub Pages).
+ */
+function loadSeedSites(opts) {
+  const sitesByKey = new Map();
+
+  // 1. Canonical Webring sites
+  for (const s of SITES) {
+    const key = cognotikSiteKey(s.host);
+    sitesByKey.set(key, {
+      key,
+      seedUrl: key,
+      host: s.host.toLowerCase(),
+      scopePrefix: '/',
+      category: 'webring',
+      label: s.name,
+      shortName: s.shortName,
+      modulePath: s.dir,
+      repoSlug: null,
+      discoveredFrom: ['webring'],
+    });
+  }
+
+  // 2. GitHub Pages sites (and any *.cognotik.com homepages) from module-health.json
+  if (opts.includeGithubPages && fs.existsSync(opts.moduleHealth)) {
+    const mh = JSON.parse(fs.readFileSync(opts.moduleHealth, 'utf8'));
+    for (const mod of mh.modules || []) {
+      const pagesUrl = mod.github?.pages?.enabled ? mod.github.pages.url : null;
+      if (pagesUrl) {
+        try {
+          const desc = githubPagesSiteDescriptor(pagesUrl, mod);
+          const existing = sitesByKey.get(desc.key);
+          if (existing) {
+            if (!existing.repoSlug && desc.repoSlug) existing.repoSlug = desc.repoSlug;
+            if (!existing.discoveredFrom.includes('module-health')) {
+              existing.discoveredFrom.push('module-health');
+            }
+          } else {
+            sitesByKey.set(desc.key, {
+              ...desc,
+              shortName: desc.label,
+              discoveredFrom: ['module-health'],
+            });
+          }
+        } catch {
+          // ignore malformed URL
+        }
+      }
+
+      // Also capture any *.cognotik.com homepage declared in module-health.json
+      const homepage = mod.github?.repo?.homepage;
+      if (homepage && /^https?:\/\//i.test(homepage)) {
+        try {
+          const u = new URL(homepage);
+          if (isCognotikHost(u.hostname)) {
+            const key = cognotikSiteKey(u.hostname);
+            if (!sitesByKey.has(key)) {
+              sitesByKey.set(key, {
+                key,
+                seedUrl: key,
+                host: u.hostname.toLowerCase(),
+                scopePrefix: '/',
+                category: 'cognotik-linked',
+                label: mod.path || u.hostname.toLowerCase(),
+                shortName: u.hostname.toLowerCase(),
+                modulePath: mod.path || null,
+                repoSlug: mod.repoSlug || null,
+                discoveredFrom: [`module-health:${mod.path}`],
+              });
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
+  return [...sitesByKey.values()];
+}
+
+/**
+ * Simple concurrency-limited async map.
+ */
+async function mapPool(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+
+  async function runWorker() {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+
+  const count = Math.min(concurrency, Math.max(1, items.length));
+  await Promise.all(Array.from({ length: count }, () => runWorker()));
+  return results;
+}
+
+/**
+ * Invoke `sitedr audit` for a single site and return parsed SiteAuditReport JSON.
+ */
+async function runSitedrAudit(sitedrBin, seedUrl, { maxPages, maxDepth }) {
+  const tmpFile = path.join(os.tmpdir(), `sitedr-audit-${hashShort(seedUrl)}-${Date.now()}.json`);
+  try {
+    const { stderr } = await execFileAsync(
+      sitedrBin,
+      [
+        'audit',
+        seedUrl,
+        '--max-pages',
+        String(maxPages),
+        '--max-depth',
+        String(maxDepth),
+        '--concurrency',
+        '6',
+        '--browser',
+        'off',
+        '--format',
+        'json',
+        '--out',
+        tmpFile,
+      ],
+      {
+        timeout: 180_000,
+        maxBuffer: 32 * 1024 * 1024,
+      }
+    );
+    const raw = fs.readFileSync(tmpFile, 'utf8');
+    return { ok: true, report: JSON.parse(raw), stderr: stderr.trim() };
+  } catch (err) {
+    return {
+      ok: false,
+      report: null,
+      error: (err.stderr || err.message || String(err)).trim().split('\n')[0],
+    };
+  } finally {
+    try {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+}
+
+/**
+ * Invoke `sitedr preview --json <url>` for a single extra page (e.g. sitemap orphan or JS-discovered page).
+ */
+async function runSitedrPreview(sitedrBin, url) {
+  try {
+    const { stdout } = await execFileAsync(sitedrBin, ['preview', url, '--json'], {
+      timeout: 35_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return { ok: true, page: JSON.parse(stdout) };
+  } catch (err) {
+    return {
+      ok: false,
+      page: null,
+      error: (err.stderr || err.message || String(err)).trim().split('\n')[0],
+    };
+  }
+}
+
+/**
+ * Resolve Playwright module from site-doctor worker or workspace.
+ */
+function loadPlaywright() {
+  const candidates = [
+    path.join(UBERREPO_ROOT, 'Tools', 'tools', 'site-doctor', 'worker', 'node_modules', 'playwright'),
+    path.join(UBERREPO_ROOT, 'Tools', 'tools', 'site-doctor', 'worker', 'node_modules', 'playwright-core'),
+    path.join(UBERREPO_ROOT, 'node_modules', 'playwright'),
+    'playwright',
+    'playwright-core',
+  ];
+  for (const cand of candidates) {
+    try {
+      return require(cand);
+    } catch {
+      // try next
+    }
+  }
+  throw new Error(
+    'Playwright not found. Install dependencies in Tools/tools/site-doctor/worker (`npm install`).'
+  );
+}
+
+/**
+ * Find a cached Chromium executable in ~/.cache/ms-playwright as fallback if default launch fails.
+ */
+function findCachedChromium() {
+  const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright');
+  if (!fs.existsSync(cacheDir)) return null;
+  const entries = fs
+    .readdirSync(cacheDir)
+    .filter((d) => /^chromium(?:_headless_shell)?-\d+$/.test(d))
+    .sort()
+    .reverse();
+
+  const relCandidates = [
+    'chrome-linux/chrome',
+    'chrome-linux64/chrome',
+    'chrome-headless-shell-linux64/chrome-headless-shell',
+    'chrome-linux/headless_shell',
+  ];
+
+  for (const dir of entries) {
+    for (const rel of relCandidates) {
+      const full = path.join(cacheDir, dir, rel);
+      if (fs.existsSync(full)) return full;
+    }
+  }
+  return null;
+}
+
+async function launchBrowser() {
+  const pw = loadPlaywright();
+  const launchOpts = {
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  };
+  try {
+    return await pw.chromium.launch(launchOpts);
+  } catch (err) {
+    const cached = findCachedChromium();
+    if (cached) {
+      console.log(`${c.dim}  Using cached Chromium executable: ${cached}${c.reset}`);
+      return await pw.chromium.launch({ ...launchOpts, executablePath: cached });
+    }
+    throw err;
+  }
+}
+
+/**
+ * Visit a single URL in Playwright, take a snapshot, capture all console logs,
+ * uncaught page errors, failed requests, HTTP >= 400 subresources, and rendered DOM links.
+ */
+async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, reportDir, timeoutMs }) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    ignoreHTTPSErrors: true,
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 SiteDoctorCrawl/1.0',
+  });
+
+  const page = await context.newPage();
+  const consoleLogs = [];
+  const consoleCounts = { error: 0, warning: 0, log: 0, info: 0, debug: 0, other: 0, total: 0 };
+  const pageErrors = [];
+  const failedRequests = [];
+  const httpErrors = [];
+
+  page.on('console', (msg) => {
+    const rawType = msg.type();
+    const type = rawType === 'warn' ? 'warning' : rawType;
+    consoleCounts.total++;
+    if (type in consoleCounts) consoleCounts[type]++;
+    else consoleCounts.other++;
+
+    // Keep all errors/warnings; cap verbose info/log/debug entries at 200 total
+    if (type === 'error' || type === 'warning' || consoleLogs.length < 200) {
+      const loc = msg.location();
+      consoleLogs.push({
+        type,
+        text: msg.text().slice(0, 1500),
+        location: loc?.url ? `${loc.url}${loc.lineNumber ? `:${loc.lineNumber}` : ''}` : null,
+      });
+    }
+  });
+
+  page.on('pageerror', (err) => {
+    pageErrors.push({
+      message: (err?.message || String(err)).slice(0, 1500),
+      stack: err?.stack ? String(err.stack).slice(0, 1500) : null,
+    });
+  });
+
+  page.on('requestfailed', (req) => {
+    const failureText = req.failure()?.errorText || 'failed';
+    // Ignore benign aborts caused by navigation redirects
+    if (failureText === 'net::ERR_ABORTED') return;
+    failedRequests.push({
+      url: req.url().slice(0, 500),
+      method: req.method(),
+      resourceType: req.resourceType(),
+      failure: failureText,
+    });
+  });
+
+  page.on('response', (res) => {
+    const status = res.status();
+    if (status >= 400) {
+      const req = res.request();
+      httpErrors.push({
+        url: res.url().slice(0, 500),
+        status,
+        statusText: res.statusText() || '',
+        resourceType: req.resourceType(),
+      });
+    }
+  });
+
+  const start = Date.now();
+  let loaded = false;
+  let loadError = null;
+  let httpStatus = null;
+  let finalUrl = url;
+  let renderedTitle = null;
+  let renderedLinks = [];
+  let snapshotRelPath = null;
+
+  try {
+    let response = null;
+    try {
+      response = await page.goto(url, { waitUntil: 'networkidle', timeout: timeoutMs });
+    } catch {
+      response = await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
+    }
+    // Brief settle for async JS logs/rendering
+    await page.waitForTimeout(400);
+
+    loaded = true;
+    httpStatus = response ? response.status() : null;
+    finalUrl = page.url() || url;
+
+    const domInfo = await page.evaluate(() => {
+      const links = [];
+      for (const a of document.querySelectorAll('a[href]')) {
+        const href = a.href;
+        if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
+          links.push(href);
+        }
+      }
+      return {
+        title: document.title || null,
+        links: Array.from(new Set(links)).slice(0, 500),
+      };
+    });
+
+    renderedTitle = domInfo.title;
+    renderedLinks = domInfo.links;
+
+    // Save JPEG snapshot
+    const siteSnapDir = path.join(snapshotsDir, siteSlug);
+    fs.mkdirSync(siteSnapDir, { recursive: true });
+    const snapFile = path.join(siteSnapDir, `${hashShort(url)}.jpg`);
+    await page.screenshot({
+      path: snapFile,
+      type: 'jpeg',
+      quality: 75,
+      fullPage: false,
+    });
+    snapshotRelPath = path.relative(reportDir, snapFile).split(path.sep).join('/');
+  } catch (err) {
+    loadError = (err?.message || String(err)).split('\n')[0].slice(0, 400);
+    // Still attempt a screenshot on partial load if possible
+    try {
+      const siteSnapDir = path.join(snapshotsDir, siteSlug);
+      fs.mkdirSync(siteSnapDir, { recursive: true });
+      const snapFile = path.join(siteSnapDir, `${hashShort(url)}.jpg`);
+      await page.screenshot({ path: snapFile, type: 'jpeg', quality: 70, fullPage: false });
+      snapshotRelPath = path.relative(reportDir, snapFile).split(path.sep).join('/');
+    } catch {
+      // ignore
+    }
+  } finally {
+    await context.close().catch(() => {});
+  }
+
+  return {
+    loaded,
+    loadError,
+    httpStatus,
+    finalUrl,
+    loadTimeMs: Date.now() - start,
+    renderedTitle,
+    snapshotPath: snapshotRelPath,
+    consoleLogs,
+    consoleCounts,
+    pageErrors,
+    failedRequests: failedRequests.slice(0, 50),
+    httpErrors: httpErrors.slice(0, 50),
+    renderedLinks,
+  };
+}
+
+/**
+ * Compact a Site Doctor PageInspectionResult into a clean, serializable page record.
+ */
+function summarizeSitedrPage(p) {
+  const diagnostics = (p.diagnostics || []).map((d) => ({
+    id: d.id,
+    domain: d.domain,
+    severity: d.severity,
+    title: d.title,
+    message: d.message,
+    fix: d.fix || null,
+  }));
+  const diagCounts = { error: 0, warning: 0, info: 0, pass: 0 };
+  for (const d of diagnostics) {
+    if (d.severity in diagCounts) diagCounts[d.severity]++;
+  }
+
+  const outboundLinks = [];
+  const cognotikLinks = new Set();
+  for (const link of p.extracted?.links || []) {
+    const target = link.resolved_url || link.href;
+    if (!target) continue;
+    try {
+      const u = new URL(target);
+      if (isCognotikHost(u.hostname)) {
+        cognotikLinks.add(u.hostname.toLowerCase());
+      }
+      if (!link.is_internal && (u.protocol === 'http:' || u.protocol === 'https:')) {
+        outboundLinks.push(target);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    url: p.url,
+    finalUrl: p.final_url || p.url,
+    status: p.status ?? 0,
+    title: p.extracted?.title || null,
+    metaDescription: p.extracted?.meta_description || null,
+    canonical: p.extracted?.canonical || null,
+    wordCount: p.extracted?.word_count ?? null,
+    linkCount: (p.extracted?.links || []).length,
+    redirectCount: Math.max(0, (p.redirect_chain || []).length - 1),
+    diagnostics,
+    diagCounts,
+    observers: (p.observers || []).map((o) => ({
+      persona: o.persona,
+      label: o.label,
+      verdict: o.verdict,
+    })),
+    cognotikHostsLinked: [...cognotikLinks].sort(),
+    outboundLinkCount: outboundLinks.length,
+  };
+}
+
+/**
+ * Compute page-level health status and human-readable issues list.
+ */
+function evaluatePageHealth(page) {
+  const issues = [];
+  const status = page.httpStatus ?? page.sitedr?.status ?? 0;
+
+  if (status === 0 || status >= 400) {
+    issues.push({
+      severity: 'error',
+      source: 'http',
+      message: status === 0 ? 'HTTP fetch failed / unreachable' : `HTTP ${status} response`,
+    });
+  }
+
+  if (page.playwright) {
+    const pw = page.playwright;
+    if (!pw.loaded && pw.loadError) {
+      issues.push({ severity: 'error', source: 'playwright', message: `Playwright load error: ${pw.loadError}` });
+    }
+    if (pw.pageErrors.length > 0) {
+      issues.push({
+        severity: 'error',
+        source: 'pageerror',
+        message: `${pw.pageErrors.length} uncaught page error(s): ${pw.pageErrors[0].message.slice(0, 140)}`,
+      });
+    }
+    if (pw.consoleCounts.error > 0) {
+      const firstErr = pw.consoleLogs.find((l) => l.type === 'error');
+      issues.push({
+        severity: 'error',
+        source: 'console.error',
+        message: `${pw.consoleCounts.error} console error(s)${firstErr ? `: ${firstErr.text.slice(0, 140)}` : ''}`,
+      });
+    }
+    if (pw.consoleCounts.warning > 0) {
+      const firstWarn = pw.consoleLogs.find((l) => l.type === 'warning');
+      issues.push({
+        severity: 'warning',
+        source: 'console.warn',
+        message: `${pw.consoleCounts.warning} console warning(s)${firstWarn ? `: ${firstWarn.text.slice(0, 140)}` : ''}`,
+      });
+    }
+    if (pw.failedRequests.length > 0) {
+      issues.push({
+        severity: 'warning',
+        source: 'network',
+        message: `${pw.failedRequests.length} failed network request(s) (e.g. ${pw.failedRequests[0].url.slice(0, 90)})`,
+      });
+    }
+    if (pw.httpErrors.length > 0) {
+      const nonMain = pw.httpErrors.filter((e) => pageKey(e.url) !== pageKey(page.finalUrl));
+      if (nonMain.length > 0) {
+        issues.push({
+          severity: 'warning',
+          source: 'subresource',
+          message: `${nonMain.length} subresource HTTP error(s) (e.g. HTTP ${nonMain[0].status} ${nonMain[0].url.slice(0, 90)})`,
+        });
+      }
+    }
+  }
+
+  if (page.sitedr) {
+    if (page.sitedr.diagCounts.error > 0) {
+      const first = page.sitedr.diagnostics.find((d) => d.severity === 'error');
+      issues.push({
+        severity: 'error',
+        source: 'sitedr',
+        message: `${page.sitedr.diagCounts.error} Site Doctor error(s)${first ? `: ${first.title}` : ''}`,
+      });
+    }
+    if (page.sitedr.diagCounts.warning > 0) {
+      const first = page.sitedr.diagnostics.find((d) => d.severity === 'warning');
+      issues.push({
+        severity: 'warning',
+        source: 'sitedr',
+        message: `${page.sitedr.diagCounts.warning} Site Doctor warning(s)${first ? `: ${first.title}` : ''}`,
+      });
+    }
+  }
+
+  let healthStatus = 'healthy';
+  if (issues.some((i) => i.severity === 'error')) healthStatus = 'error';
+  else if (issues.some((i) => i.severity === 'warning')) healthStatus = 'warning';
+
+  return { status: healthStatus, issues };
+}
+
+/**
+ * Compute aggregate summary across all sites and pages.
+ */
+function computeSummary(sites, pages) {
+  let healthyPages = 0;
+  let warningPages = 0;
+  let errorPages = 0;
+  let httpErrorPages = 0;
+  let pagesWithConsoleErrors = 0;
+  let pagesWithConsoleWarnings = 0;
+  let pagesWithPageErrors = 0;
+  let totalConsoleErrors = 0;
+  let totalConsoleWarnings = 0;
+  let totalPageErrors = 0;
+  let totalFailedRequests = 0;
+  let totalSitedrErrors = 0;
+  let totalSitedrWarnings = 0;
+  let snapshotsCaptured = 0;
+
+  for (const p of pages) {
+    if (p.health.status === 'healthy') healthyPages++;
+    else if (p.health.status === 'warning') warningPages++;
+    else if (p.health.status === 'error') errorPages++;
+
+    const st = p.httpStatus ?? p.sitedr?.status ?? 0;
+    if (st === 0 || st >= 400) httpErrorPages++;
+
+    if (p.playwright) {
+      if (p.playwright.snapshotPath) snapshotsCaptured++;
+      if (p.playwright.consoleCounts.error > 0) pagesWithConsoleErrors++;
+      if (p.playwright.consoleCounts.warning > 0) pagesWithConsoleWarnings++;
+      if (p.playwright.pageErrors.length > 0) pagesWithPageErrors++;
+      totalConsoleErrors += p.playwright.consoleCounts.error;
+      totalConsoleWarnings += p.playwright.consoleCounts.warning;
+      totalPageErrors += p.playwright.pageErrors.length;
+      totalFailedRequests += p.playwright.failedRequests.length;
+    }
+
+    if (p.sitedr) {
+      totalSitedrErrors += p.sitedr.diagCounts.error;
+      totalSitedrWarnings += p.sitedr.diagCounts.warning;
+    }
+  }
+
+  const byCategory = {
+    webring: sites.filter((s) => s.category === 'webring').length,
+    cognotikLinked: sites.filter((s) => s.category === 'cognotik-linked').length,
+    githubPages: sites.filter((s) => s.category === 'github-pages').length,
+  };
+
+  return {
+    totalSites: sites.length,
+    byCategory,
+    totalPages: pages.length,
+    healthyPages,
+    warningPages,
+    errorPages,
+    httpErrorPages,
+    snapshotsCaptured,
+    pagesWithConsoleErrors,
+    pagesWithConsoleWarnings,
+    pagesWithPageErrors,
+    totalConsoleErrors,
+    totalConsoleWarnings,
+    totalPageErrors,
+    totalFailedRequests,
+    totalSitedrErrors,
+    totalSitedrWarnings,
+  };
+}
+
+function printConsoleSummary(report) {
+  const s = report.summary;
+  console.log(`\n${c.bold}Site Map Crawl Summary${c.reset}`);
+  console.log(
+    `  Sites: ${c.bold}${s.totalSites}${c.reset} ` +
+      `(Webring: ${s.byCategory.webring}, Discovered *.cognotik.com: ${s.byCategory.cognotikLinked}, GitHub Pages: ${s.byCategory.githubPages})`
+  );
+  console.log(
+    `  Pages: ${c.bold}${s.totalPages}${c.reset}  ` +
+      `${c.green}Healthy: ${s.healthyPages}${c.reset}  ` +
+      `${c.yellow}Warning: ${s.warningPages}${c.reset}  ` +
+      `${c.red}Error: ${s.errorPages}${c.reset}  ` +
+      `Snapshots: ${s.snapshotsCaptured}`
+  );
+  console.log(
+    `  Playwright Runtime: ` +
+      `${c.red}Console Errors: ${s.totalConsoleErrors} (${s.pagesWithConsoleErrors} pages)${c.reset}  ` +
+      `${c.red}Page Errors: ${s.totalPageErrors} (${s.pagesWithPageErrors} pages)${c.reset}  ` +
+      `${c.yellow}Console Warnings: ${s.totalConsoleWarnings} (${s.pagesWithConsoleWarnings} pages)${c.reset}  ` +
+      `Failed Reqs: ${s.totalFailedRequests}`
+  );
+  console.log(
+    `  Site Doctor: ` +
+      `${c.red}Errors: ${s.totalSitedrErrors}${c.reset}  ` +
+      `${c.yellow}Warnings: ${s.totalSitedrWarnings}${c.reset}  ` +
+      `HTTP >=400/Err Pages: ${s.httpErrorPages}`
+  );
+
+  // List pages with runtime console errors / page errors / HTTP errors
+  const runtimeBad = report.pages.filter(
+    (p) =>
+      (p.httpStatus ?? p.sitedr?.status ?? 0) >= 400 ||
+      (p.httpStatus ?? p.sitedr?.status ?? 0) === 0 ||
+      (p.playwright?.consoleCounts?.error || 0) > 0 ||
+      (p.playwright?.pageErrors?.length || 0) > 0
+  );
+  if (runtimeBad.length > 0) {
+    console.log(`\n${c.red}${c.bold}Pages with HTTP / Console / Page Errors (${runtimeBad.length}):${c.reset}`);
+    for (const p of runtimeBad.slice(0, 35)) {
+      const tags = [];
+      const st = p.httpStatus ?? p.sitedr?.status ?? 0;
+      if (st === 0 || st >= 400) tags.push(`HTTP ${st}`);
+      if (p.playwright?.consoleCounts?.error) tags.push(`${p.playwright.consoleCounts.error} console.error`);
+      if (p.playwright?.pageErrors?.length) tags.push(`${p.playwright.pageErrors.length} pageerror`);
+      if (p.playwright?.consoleCounts?.warning) tags.push(`${p.playwright.consoleCounts.warning} console.warn`);
+      console.log(`  - ${p.finalUrl}  ${c.dim}[${tags.join(', ')}]${c.reset}`);
+    }
+    if (runtimeBad.length > 35) {
+      console.log(`  ${c.dim}... and ${runtimeBad.length - 35} more (see HTML report)${c.reset}`);
+    }
+  }
+}
+
+async function main() {
+  const opts = parseArgs(process.argv);
+  if (opts.help) {
+    printHelp();
+    return;
+  }
+
+  // Re-render mode from existing JSON
+  if (opts.fromJson) {
+    const raw = fs.readFileSync(opts.fromJson, 'utf8');
+    const report = JSON.parse(raw);
+    const html = renderCrawlHtmlReport(report);
+    fs.mkdirSync(path.dirname(opts.output), { recursive: true });
+    fs.writeFileSync(opts.output, html, 'utf8');
+    console.log(`${c.green}✓${c.reset} Re-rendered HTML report from ${opts.fromJson} -> ${opts.output}`);
+    printConsoleSummary(report);
+    return;
+  }
+
+  if (!fs.existsSync(opts.sitedrBin)) {
+    throw new Error(
+      `Site Doctor binary not found at ${opts.sitedrBin}. Build it with \`cargo build --release\` in Tools/tools/site-doctor.`
+    );
+  }
+
+  const startedAt = Date.now();
+  const reportDir = path.dirname(opts.output);
+  fs.mkdirSync(reportDir, { recursive: true });
+  if (opts.usePlaywright) {
+    fs.mkdirSync(opts.snapshotsDir, { recursive: true });
+  }
+
+  let seedSites = loadSeedSites(opts);
+  if (opts.filter) {
+    const needle = opts.filter.toLowerCase();
+    seedSites = seedSites.filter(
+      (s) =>
+        s.seedUrl.toLowerCase().includes(needle) ||
+        s.host.toLowerCase().includes(needle) ||
+        (s.label || '').toLowerCase().includes(needle)
+    );
+  }
+
+  console.log(
+    `${c.cyan}▸${c.reset} Starting Site Doctor crawl with ${c.bold}${seedSites.length}${c.reset} seed site(s) ` +
+      `(Playwright: ${opts.usePlaywright ? 'enabled' : 'disabled'}, max-pages/site: ${opts.maxPages})`
+  );
+
+  let browser = null;
+  if (opts.usePlaywright) {
+    browser = await launchBrowser();
+  }
+
+  const queue = [...seedSites];
+  const knownSites = new Map(seedSites.map((s) => [s.key, s]));
+  const siteResults = [];
+  const allPages = [];
+  const siteEdges = new Map(); // "fromKey -> toKey" => { from, to, count }
+
+  function recordSiteEdge(fromKey, toKey) {
+    if (fromKey === toKey) return;
+    const edgeId = `${fromKey} -> ${toKey}`;
+    const existing = siteEdges.get(edgeId);
+    if (existing) existing.count++;
+    else siteEdges.set(edgeId, { from: fromKey, to: toKey, count: 1 });
+  }
+
+  function enqueueCognotikHost(hostname, fromSiteKey) {
+    if (!isCognotikHost(hostname)) return;
+    const key = cognotikSiteKey(hostname);
+    recordSiteEdge(fromSiteKey, key);
+    if (opts.filter) return; // Don't expand outside filter when user explicitly filtered
+    const existing = knownSites.get(key);
+    if (existing) {
+      if (!existing.discoveredFrom.includes(fromSiteKey)) {
+        existing.discoveredFrom.push(fromSiteKey);
+      }
+      return;
+    }
+    const newSite = {
+      key,
+      seedUrl: key,
+      host: hostname.toLowerCase(),
+      scopePrefix: '/',
+      category: 'cognotik-linked',
+      label: hostname.toLowerCase(),
+      shortName: hostname.toLowerCase(),
+      modulePath: null,
+      repoSlug: null,
+      discoveredFrom: [fromSiteKey],
+    };
+    knownSites.set(key, newSite);
+    queue.push(newSite);
+    console.log(`  ${c.cyan}+ discovered *.cognotik.com site:${c.reset} ${key} ${c.dim}(from ${fromSiteKey})${c.reset}`);
+  }
+
+  try {
+    let siteIndex = 0;
+    while (siteIndex < queue.length) {
+      // Process a wave of sites concurrently with sitedr, then run Playwright on their pages
+      const wave = queue.slice(siteIndex, siteIndex + opts.siteConcurrency);
+      siteIndex += wave.length;
+
+      const waveAudits = await mapPool(wave, opts.siteConcurrency, async (site) => {
+        console.log(`${c.cyan}▸${c.reset} [${site.category}] Crawling ${c.bold}${site.seedUrl}${c.reset} with sitedr...`);
+        const audit = await runSitedrAudit(opts.sitedrBin, site.seedUrl, {
+          maxPages: opts.maxPages,
+          maxDepth: opts.maxDepth,
+        });
+        return { site, audit };
+      });
+
+      for (const { site, audit } of waveAudits) {
+        const siteSlug = slugifySite(site.key);
+        const sitePagesByKey = new Map();
+
+        let sitedrSiteSummary = null;
+        let robotsStatus = null;
+        let hasLlmsTxt = false;
+        let sitemapUrlCount = 0;
+        let findingGroups = [];
+        let crawlError = null;
+
+        if (audit.ok && audit.report) {
+          const r = audit.report;
+          sitedrSiteSummary = r.summary || null;
+          robotsStatus = r.robots?.status ?? null;
+          hasLlmsTxt = Boolean(r.ai_agents?.llms_txt?.present);
+          sitemapUrlCount = r.sitemap_diff?.sitemap_url_count ?? 0;
+          findingGroups = (r.finding_groups || []).slice(0, 40).map((g) => ({
+            id: g.id,
+            domain: g.domain,
+            severity: g.severity,
+            scope: g.scope,
+            title: g.title,
+            affectedCount: g.affected_count ?? (g.affected_urls || []).length,
+            fix: g.fix || null,
+          }));
+
+          for (const rawPage of r.pages || []) {
+            const pUrl = normalizePageUrl(rawPage.final_url || rawPage.url);
+            if (!pUrl || !isHtmlLikeUrl(pUrl)) continue;
+            if (!isInSiteScope(pUrl, site)) continue;
+            const k = pageKey(pUrl);
+            if (!sitePagesByKey.has(k)) {
+              const sd = summarizeSitedrPage(rawPage);
+              for (const h of sd.cognotikHostsLinked) {
+                enqueueCognotikHost(h, site.key);
+              }
+              sitePagesByKey.set(k, {
+                siteKey: site.key,
+                siteHost: site.host,
+                siteCategory: site.category,
+                siteLabel: site.label,
+                url: rawPage.url,
+                finalUrl: pUrl,
+                httpStatus: rawPage.status ?? 0,
+                discoveredVia: 'sitedr-bfs',
+                sitedr: sd,
+                playwright: null,
+              });
+            }
+          }
+
+          // Inspect sitemap-only orphan pages (up to maxOrphans & maxPages budget)
+          if (opts.includeSitemapOrphans && opts.maxOrphans > 0) {
+            const orphanCandidates = (r.sitemap_diff?.orphans_in_sitemap_only || [])
+              .map((u) => normalizePageUrl(u))
+              .filter((u) => u && isHtmlLikeUrl(u) && isInSiteScope(u, site) && !sitePagesByKey.has(pageKey(u)))
+              .slice(0, Math.min(opts.maxOrphans, Math.max(0, opts.maxPages - sitePagesByKey.size)));
+
+            if (orphanCandidates.length > 0) {
+              console.log(
+                `  ${c.dim}Inspecting ${orphanCandidates.length} sitemap-only page(s) on ${site.host}...${c.reset}`
+              );
+              const orphanResults = await mapPool(orphanCandidates, 4, async (u) => ({
+                url: u,
+                res: await runSitedrPreview(opts.sitedrBin, u),
+              }));
+              for (const { url, res } of orphanResults) {
+                if (res.ok && res.page) {
+                  const pUrl = normalizePageUrl(res.page.final_url || url) || url;
+                  const k = pageKey(pUrl);
+                  if (!sitePagesByKey.has(k)) {
+                    const sd = summarizeSitedrPage(res.page);
+                    for (const h of sd.cognotikHostsLinked) {
+                      enqueueCognotikHost(h, site.key);
+                    }
+                    sitePagesByKey.set(k, {
+                      siteKey: site.key,
+                      siteHost: site.host,
+                      siteCategory: site.category,
+                      siteLabel: site.label,
+                      url,
+                      finalUrl: pUrl,
+                      httpStatus: res.page.status ?? 0,
+                      discoveredVia: 'sitemap-orphan',
+                      sitedr: sd,
+                      playwright: null,
+                    });
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          crawlError = audit.error || 'sitedr audit failed';
+          console.log(`  ${c.red}✗ sitedr failed for ${site.seedUrl}: ${crawlError}${c.reset}`);
+        }
+
+        // If sitedr returned 0 pages (e.g. connection failure or non-200 seed), still attempt seedUrl in Playwright
+        if (sitePagesByKey.size === 0) {
+          sitePagesByKey.set(pageKey(site.seedUrl), {
+            siteKey: site.key,
+            siteHost: site.host,
+            siteCategory: site.category,
+            siteLabel: site.label,
+            url: site.seedUrl,
+            finalUrl: site.seedUrl,
+            httpStatus: 0,
+            discoveredVia: 'seed-fallback',
+            sitedr: null,
+            playwright: null,
+          });
+        }
+
+        // Playwright pass on all discovered pages for this site
+        let sitePages = [...sitePagesByKey.values()];
+        if (opts.usePlaywright && browser && sitePages.length > 0) {
+          console.log(
+            `  ${c.dim}Running Playwright snapshot + console capture on ${sitePages.length} page(s) of ${site.label}...${c.reset}`
+          );
+          const jsExtraUrls = new Set();
+
+          await mapPool(sitePages, opts.pwConcurrency, async (p) => {
+            const pwRes = await inspectWithPlaywright(browser, p.finalUrl, {
+              siteSlug,
+              snapshotsDir: opts.snapshotsDir,
+              reportDir,
+              timeoutMs: opts.pwTimeout,
+            });
+            // Extract any newly discovered *.cognotik.com hosts and same-site JS links
+            const pwCognotikHosts = new Set();
+            for (const link of pwRes.renderedLinks || []) {
+              try {
+                const u = new URL(link);
+                if (isCognotikHost(u.hostname)) {
+                  pwCognotikHosts.add(u.hostname.toLowerCase());
+                  enqueueCognotikHost(u.hostname, site.key);
+                }
+                const norm = normalizePageUrl(link);
+                if (norm && isHtmlLikeUrl(norm) && isInSiteScope(norm, site) && !sitePagesByKey.has(pageKey(norm))) {
+                  jsExtraUrls.add(norm);
+                }
+              } catch {
+                // ignore
+              }
+            }
+            p.playwright = {
+              loaded: pwRes.loaded,
+              loadError: pwRes.loadError,
+              httpStatus: pwRes.httpStatus,
+              finalUrl: pwRes.finalUrl,
+              loadTimeMs: pwRes.loadTimeMs,
+              renderedTitle: pwRes.renderedTitle,
+              snapshotPath: pwRes.snapshotPath,
+              consoleLogs: pwRes.consoleLogs,
+              consoleCounts: pwRes.consoleCounts,
+              pageErrors: pwRes.pageErrors,
+              failedRequests: pwRes.failedRequests,
+              httpErrors: pwRes.httpErrors,
+              discoveredCognotikHosts: [...pwCognotikHosts].sort(),
+            };
+            if (!p.httpStatus && pwRes.httpStatus) {
+              p.httpStatus = pwRes.httpStatus;
+            }
+          });
+
+          // Also inspect JS-rendered same-site pages (e.g. manifest-driven hubs like tools/games/math/essays)
+          const remainingBudget = Math.min(opts.maxOrphans, Math.max(0, opts.maxPages - sitePagesByKey.size));
+          const extraList = [...jsExtraUrls].slice(0, remainingBudget);
+          if (extraList.length > 0) {
+            console.log(
+              `  ${c.dim}Found ${extraList.length} JS-rendered same-site page(s) on ${site.host}; inspecting...${c.reset}`
+            );
+            await mapPool(extraList, opts.pwConcurrency, async (u) => {
+              const k = pageKey(u);
+              if (sitePagesByKey.has(k)) return;
+              const [sdRes, pwRes] = await Promise.all([
+                runSitedrPreview(opts.sitedrBin, u),
+                inspectWithPlaywright(browser, u, {
+                  siteSlug,
+                  snapshotsDir: opts.snapshotsDir,
+                  reportDir,
+                  timeoutMs: opts.pwTimeout,
+                }),
+              ]);
+              const sd = sdRes.ok && sdRes.page ? summarizeSitedrPage(sdRes.page) : null;
+              if (sd) {
+                for (const h of sd.cognotikHostsLinked) enqueueCognotikHost(h, site.key);
+              }
+              const pwCognotikHosts = new Set();
+              for (const link of pwRes.renderedLinks || []) {
+                try {
+                  const lu = new URL(link);
+                  if (isCognotikHost(lu.hostname)) {
+                    pwCognotikHosts.add(lu.hostname.toLowerCase());
+                    enqueueCognotikHost(lu.hostname, site.key);
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+              const finalUrl = normalizePageUrl(sd?.finalUrl || pwRes.finalUrl || u) || u;
+              const rec = {
+                siteKey: site.key,
+                siteHost: site.host,
+                siteCategory: site.category,
+                siteLabel: site.label,
+                url: u,
+                finalUrl,
+                httpStatus: sd?.status ?? pwRes.httpStatus ?? 0,
+                discoveredVia: 'playwright-js',
+                sitedr: sd,
+                playwright: {
+                  loaded: pwRes.loaded,
+                  loadError: pwRes.loadError,
+                  httpStatus: pwRes.httpStatus,
+                  finalUrl: pwRes.finalUrl,
+                  loadTimeMs: pwRes.loadTimeMs,
+                  renderedTitle: pwRes.renderedTitle,
+                  snapshotPath: pwRes.snapshotPath,
+                  consoleLogs: pwRes.consoleLogs,
+                  consoleCounts: pwRes.consoleCounts,
+                  pageErrors: pwRes.pageErrors,
+                  failedRequests: pwRes.failedRequests,
+                  httpErrors: pwRes.httpErrors,
+                  discoveredCognotikHosts: [...pwCognotikHosts].sort(),
+                },
+              };
+              sitePagesByKey.set(k, rec);
+            });
+            sitePages = [...sitePagesByKey.values()];
+          }
+        }
+
+        // Evaluate health for every page of this site
+        let siteHealthy = 0;
+        let siteWarn = 0;
+        let siteErr = 0;
+        let siteConsoleErr = 0;
+        let siteConsoleWarn = 0;
+        let sitePageErr = 0;
+
+        for (const p of sitePages) {
+          p.health = evaluatePageHealth(p);
+          if (p.health.status === 'healthy') siteHealthy++;
+          else if (p.health.status === 'warning') siteWarn++;
+          else siteErr++;
+          if (p.playwright) {
+            siteConsoleErr += p.playwright.consoleCounts.error;
+            siteConsoleWarn += p.playwright.consoleCounts.warning;
+            sitePageErr += p.playwright.pageErrors.length;
+          }
+          allPages.push(p);
+        }
+
+        const siteStatus =
+          crawlError || siteErr > 0 ? 'error' : siteWarn > 0 ? 'warning' : 'healthy';
+
+        siteResults.push({
+          key: site.key,
+          seedUrl: site.seedUrl,
+          host: site.host,
+          scopePrefix: site.scopePrefix,
+          category: site.category,
+          label: site.label,
+          modulePath: site.modulePath,
+          repoSlug: site.repoSlug,
+          discoveredFrom: site.discoveredFrom,
+          crawlError,
+          robotsStatus,
+          hasLlmsTxt,
+          sitemapUrlCount,
+          sitedrSummary: sitedrSiteSummary,
+          findingGroups,
+          stats: {
+            pageCount: sitePages.length,
+            healthy: siteHealthy,
+            warning: siteWarn,
+            error: siteErr,
+            consoleErrors: siteConsoleErr,
+            consoleWarnings: siteConsoleWarn,
+            pageErrors: sitePageErr,
+          },
+          status: siteStatus,
+        });
+
+        const badge =
+          siteStatus === 'healthy'
+            ? `${c.green}OK${c.reset}`
+            : siteStatus === 'warning'
+              ? `${c.yellow}WARN${c.reset}`
+              : `${c.red}ERR${c.reset}`;
+        console.log(
+          `  ${badge} ${site.seedUrl}: ${sitePages.length} page(s) ` +
+            `(console err=${siteConsoleErr}, warn=${siteConsoleWarn}, pageErr=${sitePageErr})`
+        );
+      }
+    }
+  } finally {
+    if (browser) {
+      await browser.close().catch(() => {});
+    }
+  }
+
+  // Sort sites (webring first, then cognotik-linked, then github-pages)
+  const catOrder = { webring: 0, 'cognotik-linked': 1, 'github-pages': 2 };
+  siteResults.sort((a, b) => {
+    const ca = catOrder[a.category] ?? 9;
+    const cb = catOrder[b.category] ?? 9;
+    if (ca !== cb) return ca - cb;
+    return a.seedUrl.localeCompare(b.seedUrl);
+  });
+
+  // Sort pages by site order then URL
+  const siteOrder = new Map(siteResults.map((s, idx) => [s.key, idx]));
+  allPages.sort((a, b) => {
+    const sa = siteOrder.get(a.siteKey) ?? 9999;
+    const sb = siteOrder.get(b.siteKey) ?? 9999;
+    if (sa !== sb) return sa - sb;
+    return a.finalUrl.localeCompare(b.finalUrl);
+  });
+
+  const summary = computeSummary(siteResults, allPages);
+  const report = {
+    meta: {
+      generatedAt: new Date().toISOString(),
+      durationMs: Date.now() - startedAt,
+      sitedrBin: opts.sitedrBin,
+      playwrightEnabled: opts.usePlaywright,
+      maxPagesPerSite: opts.maxPages,
+      maxDepth: opts.maxDepth,
+      filter: opts.filter,
+    },
+    summary,
+    sites: siteResults,
+    siteEdges: [...siteEdges.values()],
+    pages: allPages,
+  };
+
+  fs.mkdirSync(path.dirname(opts.json), { recursive: true });
+  fs.writeFileSync(opts.json, JSON.stringify(report, null, 2), 'utf8');
+
+  const html = renderCrawlHtmlReport(report);
+  fs.mkdirSync(path.dirname(opts.output), { recursive: true });
+  fs.writeFileSync(opts.output, html, 'utf8');
+
+  console.log(`\n${c.green}✓${c.reset} Wrote JSON report -> ${opts.json}`);
+  console.log(`${c.green}✓${c.reset} Wrote HTML report -> ${opts.output}`);
+  printConsoleSummary(report);
+}
+
+main().catch((err) => {
+  console.error(`${c.red}Fatal error:${c.reset}`, err);
+  process.exit(1);
+});

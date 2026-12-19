@@ -2,33 +2,33 @@
   "meta": {
     "rootName": "cognotik-sites",
     "rootPath": "/home/andrew/code/cognotik-sites",
-    "generatedAt": "2026-12-19T15:21:17.700Z",
-    "durationMs": 19898,
+    "generatedAt": "2026-12-19T16:48:06.620Z",
+    "durationMs": 22173,
     "offline": false,
     "httpChecked": true,
     "filter": null,
     "rateLimit": {
       "limit": 5000,
-      "remaining": 3687,
-      "resetAt": "2026-12-19T15:51:41.000Z"
+      "remaining": 4290,
+      "resetAt": "2026-12-19T17:19:26.000Z"
     }
   },
   "summary": {
-    "totalModules": 78,
-    "uniqueRepos": 77,
-    "healthy": 44,
-    "warning": 29,
-    "critical": 5,
+    "totalModules": 79,
+    "uniqueRepos": 78,
+    "healthy": 64,
+    "warning": 8,
+    "critical": 7,
     "archived": 0,
-    "failingActions": 5,
-    "passingActions": 39,
+    "failingActions": 7,
+    "passingActions": 43,
     "withUnreleased": 5,
-    "totalUnreleasedCommits": 72,
-    "pagesEnabled": 8,
-    "pagesHealthy": 8,
-    "pagesBroken": 0,
-    "localDrift": 28,
-    "dirtyModules": 4,
+    "totalUnreleasedCommits": 75,
+    "pagesEnabled": 31,
+    "pagesHealthy": 29,
+    "pagesBroken": 2,
+    "localDrift": 8,
+    "dirtyModules": 5,
     "behindRemote": 1
   },
   "modules": [
@@ -45,10 +45,10 @@
       "local": {
         "initialized": true,
         "submoduleState": "clean",
-        "sha": "13d24b012c715465e82fee945d161425189d51b5",
+        "sha": "257555e49aed7f9b37aa3afe2c2819e59d7ed547",
         "branch": "master",
         "describe": "",
-        "dirtyCount": 9,
+        "dirtyCount": 4,
         "hasWorkflows": false
       },
       "github": {
@@ -61,7 +61,7 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T13:37:56Z",
+          "pushedAt": "2026-12-19T15:27:13Z",
           "updatedAt": "2026-12-05T17:17:14Z",
           "stars": 0,
           "openIssues": 0,
@@ -101,7 +101,7 @@
         "findings": [
           {
             "severity": "warning",
-            "message": "Working tree has 9 uncommitted change(s)"
+            "message": "Working tree has 4 uncommitted change(s)"
           }
         ]
       }
@@ -325,11 +325,11 @@
       "repoName": "essays",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
-        "sha": "a64c3b9ed34145602d862cdb837649f568250215",
+        "submoduleState": "clean",
+        "sha": "9dde963b8bb26effd9a52974481e65f2f1221567",
         "branch": "main",
         "describe": "heads/main",
-        "dirtyCount": 1,
+        "dirtyCount": 0,
         "hasWorkflows": false
       },
       "github": {
@@ -342,7 +342,7 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T14:33:59Z",
+          "pushedAt": "2026-12-19T15:27:05Z",
           "updatedAt": "2026-11-04T00:00:57Z",
           "stars": 0,
           "openIssues": 0,
@@ -351,7 +351,7 @@
           "license": null,
           "htmlUrl": "https://github.com/acharneski/essays"
         },
-        "defaultBranchSha": "a64c3b9ed34145602d862cdb837649f568250215",
+        "defaultBranchSha": "9dde963b8bb26effd9a52974481e65f2f1221567",
         "latestRelease": null,
         "latestTag": null,
         "unreleased": {
@@ -363,8 +363,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 36,
+          "totalRuns": 37,
           "runs": [
+            {
+              "id": 50504854747,
+              "workflowId": 381770183,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T15:29:35Z",
+              "url": "https://github.com/acharneski/essays/actions/runs/50504854747"
+            },
             {
               "id": 50499531259,
               "workflowId": 381770183,
@@ -441,17 +452,6 @@
               "event": "dynamic",
               "updatedAt": "2026-11-04T00:02:18Z",
               "url": "https://github.com/acharneski/essays/actions/runs/41743591863"
-            },
-            {
-              "id": 41622907600,
-              "workflowId": 381770183,
-              "name": "pages build and deployment",
-              "status": "completed",
-              "conclusion": "success",
-              "branch": "main",
-              "event": "dynamic",
-              "updatedAt": "2026-11-03T10:53:32Z",
-              "url": "https://github.com/acharneski/essays/actions/runs/41622907600"
             }
           ]
         },
@@ -476,24 +476,15 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 199,
+        "latencyMs": 260,
         "contentType": "text/html",
         "title": "Cognotik Essays — Interactive 3D Library &amp; Idea Constellation",
         "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 85,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          },
-          {
-            "severity": "warning",
-            "message": "Working tree has 1 uncommitted change(s)"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -509,10 +500,10 @@
       "local": {
         "initialized": true,
         "submoduleState": "clean",
-        "sha": "ad13fdd7a681a5154fa1dd1076d514f50452460c",
+        "sha": "044ab25f2d2be45105e2fc658f76efc21c758406",
         "branch": "main",
         "describe": "heads/main",
-        "dirtyCount": 21,
+        "dirtyCount": 2,
         "hasWorkflows": false
       },
       "github": {
@@ -525,7 +516,7 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T13:36:57Z",
+          "pushedAt": "2026-12-19T15:26:08Z",
           "updatedAt": "2026-12-19T12:35:03Z",
           "stars": 0,
           "openIssues": 0,
@@ -534,7 +525,7 @@
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/Games"
         },
-        "defaultBranchSha": "ad13fdd7a681a5154fa1dd1076d514f50452460c",
+        "defaultBranchSha": "044ab25f2d2be45105e2fc658f76efc21c758406",
         "latestRelease": null,
         "latestTag": null,
         "unreleased": {
@@ -565,7 +556,7 @@
         "findings": [
           {
             "severity": "warning",
-            "message": "Working tree has 21 uncommitted change(s)"
+            "message": "Working tree has 2 uncommitted change(s)"
           }
         ]
       }
@@ -582,7 +573,7 @@
       "repoName": "0x800",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "27a1afc09854ab19dbc49f81948773dd5173a102",
         "branch": "main",
         "describe": "heads/main",
@@ -604,7 +595,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/0x800"
         },
@@ -620,8 +611,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510228764,
+              "workflowId": 449690166,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:23:12Z",
+              "url": "https://github.com/SimiaCryptus/0x800/actions/runs/50510228764"
+            },
             {
               "id": 50499481164,
               "workflowId": 449690165,
@@ -698,39 +700,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T10:56:27Z",
               "url": "https://github.com/SimiaCryptus/0x800/actions/runs/50036556205"
-            },
-            {
-              "id": 50036556048,
-              "workflowId": 449690165,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T10:56:19Z",
-              "url": "https://github.com/SimiaCryptus/0x800/actions/runs/50036556048"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/0x800/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/0x800/",
+        "finalUrl": "https://simiacryptus.github.io/0x800/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 190,
+        "contentType": "text/html",
+        "title": "0x800 — hexadecimal 2048 on a hex grid",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -745,7 +747,7 @@
       "repoName": "3d-checkers",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "90b759b746528e87639b1ccf713058aa074d1b81",
         "branch": "main",
         "describe": "heads/main",
@@ -767,7 +769,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/3d-checkers"
         },
@@ -783,8 +785,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510232685,
+              "workflowId": 449690460,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:32Z",
+              "url": "https://github.com/SimiaCryptus/3d-checkers/actions/runs/50510232685"
+            },
             {
               "id": 50499484529,
               "workflowId": 449690459,
@@ -861,39 +874,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T10:56:41Z",
               "url": "https://github.com/SimiaCryptus/3d-checkers/actions/runs/50036588200"
-            },
-            {
-              "id": 50036588119,
-              "workflowId": 449690460,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T10:56:32Z",
-              "url": "https://github.com/SimiaCryptus/3d-checkers/actions/runs/50036588119"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/3d-checkers/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/3d-checkers/",
+        "finalUrl": "https://simiacryptus.github.io/3d-checkers/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 123,
+        "contentType": "text/html",
+        "title": "3D Checkers",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -908,7 +921,7 @@
       "repoName": "angry-cannons",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "64c92112e6ab8db9e4786155cbfb9f8c06c9a4c7",
         "branch": "main",
         "describe": "heads/main",
@@ -930,7 +943,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/angry-cannons"
         },
@@ -946,8 +959,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 26,
+          "totalRuns": 27,
           "runs": [
+            {
+              "id": 50510236458,
+              "workflowId": 449696593,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:25Z",
+              "url": "https://github.com/SimiaCryptus/angry-cannons/actions/runs/50510236458"
+            },
             {
               "id": 50499487064,
               "workflowId": 449696590,
@@ -1024,39 +1048,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T10:56:59Z",
               "url": "https://github.com/SimiaCryptus/angry-cannons/actions/runs/50036646512"
-            },
-            {
-              "id": 50036646450,
-              "workflowId": 449696590,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T10:57:01Z",
-              "url": "https://github.com/SimiaCryptus/angry-cannons/actions/runs/50036646450"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/angry-cannons/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/angry-cannons/",
+        "finalUrl": "https://simiacryptus.github.io/angry-cannons/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 112,
+        "contentType": "text/html",
+        "title": "Angry Cannons — Structural Voxel Artillery",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1071,7 +1095,7 @@
       "repoName": "Arcade_of_Life",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "51b3cb3502fa7850291adeee5930eb5eaa11b3da",
         "branch": "main",
         "describe": "heads/main",
@@ -1222,20 +1246,15 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 119,
+        "latencyMs": 94,
         "contentType": "text/html",
         "title": "The Arcade of Life",
         "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1250,7 +1269,7 @@
       "repoName": "arithmatic-dynamics",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "fd66e0b1f136c77c0f8569cf24b939431044a283",
         "branch": "main",
         "describe": "heads/main",
@@ -1272,7 +1291,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/arithmatic-dynamics"
         },
@@ -1288,8 +1307,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510240402,
+              "workflowId": 449691034,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:31Z",
+              "url": "https://github.com/SimiaCryptus/arithmatic-dynamics/actions/runs/50510240402"
+            },
             {
               "id": 50499987855,
               "workflowId": 449691032,
@@ -1366,39 +1396,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:33:56Z",
               "url": "https://github.com/SimiaCryptus/arithmatic-dynamics/actions/runs/50174002247"
-            },
-            {
-              "id": 50174001557,
-              "workflowId": 449691032,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:34:04Z",
-              "url": "https://github.com/SimiaCryptus/arithmatic-dynamics/actions/runs/50174001557"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/arithmatic-dynamics/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/arithmatic-dynamics/",
+        "finalUrl": "https://simiacryptus.github.io/arithmatic-dynamics/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 78,
+        "contentType": "text/html",
+        "title": "Arithmetic Dynamics",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1413,7 +1443,7 @@
       "repoName": "bridges",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "38a820adab7b28c5f9100134586c06e9ff565bee",
         "branch": "main",
         "describe": "heads/main",
@@ -1435,7 +1465,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/bridges"
         },
@@ -1451,8 +1481,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510244382,
+              "workflowId": 449691615,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:58Z",
+              "url": "https://github.com/SimiaCryptus/bridges/actions/runs/50510244382"
+            },
             {
               "id": 50499494759,
               "workflowId": 449691612,
@@ -1529,39 +1570,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T10:57:41Z",
               "url": "https://github.com/SimiaCryptus/bridges/actions/runs/50036756675"
-            },
-            {
-              "id": 50036756404,
-              "workflowId": 449691612,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T10:57:31Z",
-              "url": "https://github.com/SimiaCryptus/bridges/actions/runs/50036756404"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/bridges/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/bridges/",
+        "finalUrl": "https://simiacryptus.github.io/bridges/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 83,
+        "contentType": "text/html",
+        "title": "Bridges — Hex on any tiling",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1576,8 +1617,8 @@
       "repoName": "chromatic-balls",
       "local": {
         "initialized": true,
-        "submoduleState": "clean",
-        "sha": "51a0c51ef192cc1db949e5c79cfee0ae48ab43f9",
+        "submoduleState": "modified",
+        "sha": "45889f1173f8367e89e37cf6e1adf986a0343df3",
         "branch": "main",
         "describe": "heads/main",
         "dirtyCount": 0,
@@ -1593,16 +1634,16 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T11:36:24Z",
+          "pushedAt": "2026-12-19T16:46:36Z",
           "updatedAt": "2026-12-18T12:46:11Z",
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/chromatic-balls"
         },
-        "defaultBranchSha": "51a0c51ef192cc1db949e5c79cfee0ae48ab43f9",
+        "defaultBranchSha": "45889f1173f8367e89e37cf6e1adf986a0343df3",
         "latestRelease": null,
         "latestTag": null,
         "unreleased": {
@@ -1613,24 +1654,80 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "none",
-          "totalRuns": 0,
-          "runs": []
+          "summary": "failing",
+          "totalRuns": 2,
+          "runs": [
+            {
+              "id": 50513029651,
+              "workflowId": 460541892,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:47:09Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-balls/actions/runs/50513029651"
+            },
+            {
+              "id": 50510248497,
+              "workflowId": 460541892,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:20:31Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-balls/actions/runs/50510248497"
+            }
+          ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "errored",
+          "url": "https://simiacryptus.github.io/chromatic-balls/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "legacy",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/chromatic-balls/",
+        "finalUrl": "https://simiacryptus.github.io/chromatic-balls/",
+        "checked": true,
+        "ok": false,
+        "status": 404,
+        "latencyMs": 65,
+        "contentType": "text/html",
+        "title": "Site not found &middot; GitHub Pages",
+        "error": "GitHub Pages 404 placeholder detected"
       },
       "health": {
-        "status": "healthy",
-        "score": 100,
-        "findings": []
+        "status": "critical",
+        "score": 10,
+        "findings": [
+          {
+            "severity": "warning",
+            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
+          },
+          {
+            "severity": "critical",
+            "message": "GitHub Actions failing (pages build and deployment)"
+          },
+          {
+            "severity": "critical",
+            "message": "GitHub Pages build errored"
+          },
+          {
+            "severity": "critical",
+            "message": "Live site check failed (https://simiacryptus.github.io/chromatic-balls/): GitHub Pages 404 placeholder detected"
+          }
+        ]
       }
     },
     {
@@ -1645,7 +1742,7 @@
       "repoName": "chromatic-breakout",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "83af1469e525b36a8e6c6b77140c3585e9b9fd70",
         "branch": "main",
         "describe": "heads/main",
@@ -1667,7 +1764,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/acharneski/chromatic-breakout"
         },
@@ -1683,8 +1780,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510249363,
+              "workflowId": 449691866,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:30Z",
+              "url": "https://github.com/acharneski/chromatic-breakout/actions/runs/50510249363"
+            },
             {
               "id": 50499982468,
               "workflowId": 449691866,
@@ -1761,39 +1869,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:34:42Z",
               "url": "https://github.com/acharneski/chromatic-breakout/actions/runs/50174102499"
-            },
-            {
-              "id": 50174102463,
-              "workflowId": 449691866,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:34:16Z",
-              "url": "https://github.com/acharneski/chromatic-breakout/actions/runs/50174102463"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://acharneski.github.io/chromatic-breakout/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://acharneski.github.io/chromatic-breakout/",
+        "finalUrl": "https://acharneski.github.io/chromatic-breakout/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 84,
+        "contentType": "text/html",
+        "title": "Chromatic Breakout",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1808,7 +1916,7 @@
       "repoName": "chromatic-dash",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "418971cbf9e7237cadb29ae85ce9f2c47329b58e",
         "branch": "main",
         "describe": "heads/main",
@@ -1830,7 +1938,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/chromatic-dash"
         },
@@ -1846,8 +1954,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510253340,
+              "workflowId": 449692098,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:44Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-dash/actions/runs/50510253340"
+            },
             {
               "id": 50499958813,
               "workflowId": 449692098,
@@ -1924,39 +2043,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:34:32Z",
               "url": "https://github.com/SimiaCryptus/chromatic-dash/actions/runs/50174167138"
-            },
-            {
-              "id": 50174166829,
-              "workflowId": 449692097,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:34:40Z",
-              "url": "https://github.com/SimiaCryptus/chromatic-dash/actions/runs/50174166829"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/chromatic-dash/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/chromatic-dash/",
+        "finalUrl": "https://simiacryptus.github.io/chromatic-dash/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 96,
+        "contentType": "text/html",
+        "title": "Chromatic Dash",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -1971,8 +2090,8 @@
       "repoName": "chromatic-invaders",
       "local": {
         "initialized": true,
-        "submoduleState": "clean",
-        "sha": "9a4bb168948fcb1b799cf46f50c797fa37a2c8a4",
+        "submoduleState": "modified",
+        "sha": "dd1215440f17519ca09017aed497484e323a2d4b",
         "branch": "main",
         "describe": "heads/main",
         "dirtyCount": 0,
@@ -1988,16 +2107,16 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T11:36:51Z",
+          "pushedAt": "2026-12-19T16:46:37Z",
           "updatedAt": "2026-12-18T12:46:21Z",
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/chromatic-invaders"
         },
-        "defaultBranchSha": "9a4bb168948fcb1b799cf46f50c797fa37a2c8a4",
+        "defaultBranchSha": "dd1215440f17519ca09017aed497484e323a2d4b",
         "latestRelease": null,
         "latestTag": null,
         "unreleased": {
@@ -2008,24 +2127,80 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "none",
-          "totalRuns": 0,
-          "runs": []
+          "summary": "failing",
+          "totalRuns": 2,
+          "runs": [
+            {
+              "id": 50513031661,
+              "workflowId": 460541983,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:47:07Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-invaders/actions/runs/50513031661"
+            },
+            {
+              "id": 50510257060,
+              "workflowId": 460541983,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:20:25Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-invaders/actions/runs/50510257060"
+            }
+          ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "errored",
+          "url": "https://simiacryptus.github.io/chromatic-invaders/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "legacy",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/chromatic-invaders/",
+        "finalUrl": "https://simiacryptus.github.io/chromatic-invaders/",
+        "checked": true,
+        "ok": false,
+        "status": 404,
+        "latencyMs": 59,
+        "contentType": "text/html",
+        "title": "Site not found &middot; GitHub Pages",
+        "error": "GitHub Pages 404 placeholder detected"
       },
       "health": {
-        "status": "healthy",
-        "score": 100,
-        "findings": []
+        "status": "critical",
+        "score": 10,
+        "findings": [
+          {
+            "severity": "warning",
+            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
+          },
+          {
+            "severity": "critical",
+            "message": "GitHub Actions failing (pages build and deployment)"
+          },
+          {
+            "severity": "critical",
+            "message": "GitHub Pages build errored"
+          },
+          {
+            "severity": "critical",
+            "message": "Live site check failed (https://simiacryptus.github.io/chromatic-invaders/): GitHub Pages 404 placeholder detected"
+          }
+        ]
       }
     },
     {
@@ -2040,7 +2215,7 @@
       "repoName": "chromatic-tetris",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "5713fe0560fe8f096c0f82a9c5c27792006d56bd",
         "branch": "main",
         "describe": "heads/main",
@@ -2062,7 +2237,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/chromatic-tetris"
         },
@@ -2078,8 +2253,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510258429,
+              "workflowId": 449692576,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:00Z",
+              "url": "https://github.com/SimiaCryptus/chromatic-tetris/actions/runs/50510258429"
+            },
             {
               "id": 50499961393,
               "workflowId": 449692573,
@@ -2156,39 +2342,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:34:47Z",
               "url": "https://github.com/SimiaCryptus/chromatic-tetris/actions/runs/50174217825"
-            },
-            {
-              "id": 50174217528,
-              "workflowId": 449692573,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:35:13Z",
-              "url": "https://github.com/SimiaCryptus/chromatic-tetris/actions/runs/50174217528"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/chromatic-tetris/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/chromatic-tetris/",
+        "finalUrl": "https://simiacryptus.github.io/chromatic-tetris/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 78,
+        "contentType": "text/html",
+        "title": "Chromatic Tetris",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -2225,7 +2411,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": null,
           "htmlUrl": "https://github.com/SimiaCryptus/gemdoku"
         },
@@ -2240,19 +2426,47 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "none",
-          "totalRuns": 0,
-          "runs": []
+          "summary": "passing",
+          "totalRuns": 1,
+          "runs": [
+            {
+              "id": 50510262348,
+              "workflowId": 460542018,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:20:51Z",
+              "url": "https://github.com/SimiaCryptus/gemdoku/actions/runs/50510262348"
+            }
+          ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "built",
+          "url": "https://simiacryptus.github.io/gemdoku/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "legacy",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/gemdoku/",
+        "finalUrl": "https://simiacryptus.github.io/gemdoku/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 79,
+        "contentType": "text/html",
+        "title": "Gemdoku",
+        "error": null
       },
       "health": {
         "status": "healthy",
@@ -2294,7 +2508,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": null,
           "htmlUrl": "https://github.com/SimiaCryptus/iso-match"
         },
@@ -2309,19 +2523,47 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "none",
-          "totalRuns": 0,
-          "runs": []
+          "summary": "passing",
+          "totalRuns": 1,
+          "runs": [
+            {
+              "id": 50510263480,
+              "workflowId": 460542029,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:20:43Z",
+              "url": "https://github.com/SimiaCryptus/iso-match/actions/runs/50510263480"
+            }
+          ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "built",
+          "url": "https://simiacryptus.github.io/iso-match/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "legacy",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/iso-match/",
+        "finalUrl": "https://simiacryptus.github.io/iso-match/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 75,
+        "contentType": "text/html",
+        "title": "IsoMatch",
+        "error": null
       },
       "health": {
         "status": "healthy",
@@ -2341,7 +2583,7 @@
       "repoName": "marching-orders",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "7c07da35e2a6cf7459c5c9686389ddb871db7181",
         "branch": "main",
         "describe": "heads/main",
@@ -2363,7 +2605,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/marching-orders"
         },
@@ -2379,8 +2621,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510264486,
+              "workflowId": 449693116,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:36Z",
+              "url": "https://github.com/SimiaCryptus/marching-orders/actions/runs/50510264486"
+            },
             {
               "id": 50499963128,
               "workflowId": 449693115,
@@ -2457,39 +2710,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:35:01Z",
               "url": "https://github.com/SimiaCryptus/marching-orders/actions/runs/50174257372"
-            },
-            {
-              "id": 50174257356,
-              "workflowId": 449693116,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:35:08Z",
-              "url": "https://github.com/SimiaCryptus/marching-orders/actions/runs/50174257356"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/marching-orders/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/marching-orders/",
+        "finalUrl": "https://simiacryptus.github.io/marching-orders/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 88,
+        "contentType": "text/html",
+        "title": "Marching Orders",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -2504,7 +2757,7 @@
       "repoName": "mineminer",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "12d14009a69a36b00ffc7938b032e167dc4a31fb",
         "branch": "main",
         "describe": "heads/main",
@@ -2526,7 +2779,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/mineminer"
         },
@@ -2542,8 +2795,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510268121,
+              "workflowId": 449693514,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:22:02Z",
+              "url": "https://github.com/SimiaCryptus/mineminer/actions/runs/50510268121"
+            },
             {
               "id": 50499966001,
               "workflowId": 449693514,
@@ -2620,39 +2884,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:35:28Z",
               "url": "https://github.com/SimiaCryptus/mineminer/actions/runs/50174308158"
-            },
-            {
-              "id": 50174308150,
-              "workflowId": 449693514,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:35:17Z",
-              "url": "https://github.com/SimiaCryptus/mineminer/actions/runs/50174308150"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/mineminer/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/mineminer/",
+        "finalUrl": "https://simiacryptus.github.io/mineminer/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 82,
+        "contentType": "text/html",
+        "title": "MineMiner",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -2667,7 +2931,7 @@
       "repoName": "number-crush",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "b7db88ba74007c126850a47ceceadc260e05fa19",
         "branch": "main",
         "describe": "heads/main",
@@ -2689,7 +2953,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/number-crush"
         },
@@ -2705,8 +2969,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 22,
+          "totalRuns": 23,
           "runs": [
+            {
+              "id": 50510271764,
+              "workflowId": 449693669,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:46Z",
+              "url": "https://github.com/SimiaCryptus/number-crush/actions/runs/50510271764"
+            },
             {
               "id": 50499968865,
               "workflowId": 449693669,
@@ -2783,39 +3058,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:35:42Z",
               "url": "https://github.com/SimiaCryptus/number-crush/actions/runs/50174376457"
-            },
-            {
-              "id": 50174376446,
-              "workflowId": 449693667,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:35:45Z",
-              "url": "https://github.com/SimiaCryptus/number-crush/actions/runs/50174376446"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/number-crush/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/number-crush/",
+        "finalUrl": "https://simiacryptus.github.io/number-crush/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 67,
+        "contentType": "text/html",
+        "title": "NUMBER CRUSH — Arcade",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -2852,7 +3127,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": null,
           "htmlUrl": "https://github.com/SimiaCryptus/spacelike-knots"
         },
@@ -2867,19 +3142,47 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "none",
-          "totalRuns": 0,
-          "runs": []
+          "summary": "passing",
+          "totalRuns": 1,
+          "runs": [
+            {
+              "id": 50510275794,
+              "workflowId": 460542108,
+              "name": "pages build and deployment",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "dynamic",
+              "updatedAt": "2026-12-19T16:20:46Z",
+              "url": "https://github.com/SimiaCryptus/spacelike-knots/actions/runs/50510275794"
+            }
+          ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "built",
+          "url": "https://simiacryptus.github.io/spacelike-knots/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "legacy",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/spacelike-knots/",
+        "finalUrl": "https://simiacryptus.github.io/spacelike-knots/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 76,
+        "contentType": "text/html",
+        "title": "Knot Coaster",
+        "error": null
       },
       "health": {
         "status": "healthy",
@@ -2899,7 +3202,7 @@
       "repoName": "squirrely",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "c8e0db9b2a6ddebdf7a73c432bb3bb2784c65694",
         "branch": "main",
         "describe": "heads/main",
@@ -2921,7 +3224,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/squirrely"
         },
@@ -2937,8 +3240,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510276834,
+              "workflowId": 449693797,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:43Z",
+              "url": "https://github.com/SimiaCryptus/squirrely/actions/runs/50510276834"
+            },
             {
               "id": 50499971206,
               "workflowId": 449693797,
@@ -3015,39 +3329,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:36:09Z",
               "url": "https://github.com/SimiaCryptus/squirrely/actions/runs/50174458640"
-            },
-            {
-              "id": 50174458608,
-              "workflowId": 449693795,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:36:37Z",
-              "url": "https://github.com/SimiaCryptus/squirrely/actions/runs/50174458608"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/squirrely/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/squirrely/",
+        "finalUrl": "https://simiacryptus.github.io/squirrely/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 71,
+        "contentType": "text/html",
+        "title": "Squirrely",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -3062,7 +3376,7 @@
       "repoName": "stereo-tac-toe",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "32588e692518e8d43711b7699046893e17b02070",
         "branch": "main",
         "describe": "heads/main",
@@ -3084,7 +3398,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/stereo-tac-toe"
         },
@@ -3100,8 +3414,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510280530,
+              "workflowId": 449694001,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:20:41Z",
+              "url": "https://github.com/SimiaCryptus/stereo-tac-toe/actions/runs/50510280530"
+            },
             {
               "id": 50499973492,
               "workflowId": 449693998,
@@ -3178,39 +3503,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:36:18Z",
               "url": "https://github.com/SimiaCryptus/stereo-tac-toe/actions/runs/50174495247"
-            },
-            {
-              "id": 50174495046,
-              "workflowId": 449694001,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:36:29Z",
-              "url": "https://github.com/SimiaCryptus/stereo-tac-toe/actions/runs/50174495046"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/stereo-tac-toe/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/stereo-tac-toe/",
+        "finalUrl": "https://simiacryptus.github.io/stereo-tac-toe/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 74,
+        "contentType": "text/html",
+        "title": "Stereo Arcade",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -3225,7 +3550,7 @@
       "repoName": "tic-tac-mole",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "438c67c258ae3b5ed6f0a17e7187239138fabfe4",
         "branch": "main",
         "describe": "heads/main",
@@ -3247,7 +3572,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/tic-tac-mole"
         },
@@ -3263,8 +3588,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 28,
+          "totalRuns": 29,
           "runs": [
+            {
+              "id": 50510284018,
+              "workflowId": 449694196,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:13Z",
+              "url": "https://github.com/SimiaCryptus/tic-tac-mole/actions/runs/50510284018"
+            },
             {
               "id": 50499975544,
               "workflowId": 449694194,
@@ -3341,39 +3677,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:36:53Z",
               "url": "https://github.com/SimiaCryptus/tic-tac-mole/actions/runs/50174534754"
-            },
-            {
-              "id": 50174534716,
-              "workflowId": 449694196,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:36:37Z",
-              "url": "https://github.com/SimiaCryptus/tic-tac-mole/actions/runs/50174534716"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/tic-tac-mole/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/tic-tac-mole/",
+        "finalUrl": "https://simiacryptus.github.io/tic-tac-mole/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 63,
+        "contentType": "text/html",
+        "title": "Tic-Tac-Mole",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -3388,7 +3724,7 @@
       "repoName": "tomb-crawler",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "496f518c931c530b631c810895574a84eeacce91",
         "branch": "main",
         "describe": "heads/main",
@@ -3410,7 +3746,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/tomb-crawler"
         },
@@ -3426,8 +3762,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 28,
+          "totalRuns": 29,
           "runs": [
+            {
+              "id": 50510288155,
+              "workflowId": 449694493,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:11Z",
+              "url": "https://github.com/SimiaCryptus/tomb-crawler/actions/runs/50510288155"
+            },
             {
               "id": 50499977836,
               "workflowId": 449694490,
@@ -3504,39 +3851,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:37:16Z",
               "url": "https://github.com/SimiaCryptus/tomb-crawler/actions/runs/50174630988"
-            },
-            {
-              "id": 50174630920,
-              "workflowId": 449694490,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:37:08Z",
-              "url": "https://github.com/SimiaCryptus/tomb-crawler/actions/runs/50174630920"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/tomb-crawler/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/tomb-crawler/",
+        "finalUrl": "https://simiacryptus.github.io/tomb-crawler/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 89,
+        "contentType": "text/html",
+        "title": "Tomb Crawler",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -3551,7 +3898,7 @@
       "repoName": "troggle",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "ff7d28f0e77b432de468bd7e4ce354b258424c02",
         "branch": "main",
         "describe": "heads/main",
@@ -3573,7 +3920,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/troggle"
         },
@@ -3589,8 +3936,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510293206,
+              "workflowId": 449694813,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:18Z",
+              "url": "https://github.com/SimiaCryptus/troggle/actions/runs/50510293206"
+            },
             {
               "id": 50499980106,
               "workflowId": 449694811,
@@ -3667,39 +4025,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:37:18Z",
               "url": "https://github.com/SimiaCryptus/troggle/actions/runs/50174665076"
-            },
-            {
-              "id": 50174664797,
-              "workflowId": 449694813,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:37:19Z",
-              "url": "https://github.com/SimiaCryptus/troggle/actions/runs/50174664797"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/troggle/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/troggle/",
+        "finalUrl": "https://simiacryptus.github.io/troggle/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 84,
+        "contentType": "text/html",
+        "title": "Troggle — Tridimensional Boggle",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -3714,8 +4072,8 @@
       "repoName": "SonicParkour",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
-        "sha": "d86b882e843d784c13cf1f544d57c530cc0b4936",
+        "submoduleState": "clean",
+        "sha": "12567ac0e44f9f22f7f4be7e3c486027054b06ce",
         "branch": "main",
         "describe": "heads/main",
         "dirtyCount": 0,
@@ -3731,7 +4089,7 @@
           "disabled": false,
           "private": true,
           "visibility": "private",
-          "pushedAt": "2026-12-19T15:19:06Z",
+          "pushedAt": "2026-12-19T15:22:13Z",
           "updatedAt": "2026-09-18T17:10:17Z",
           "stars": 0,
           "openIssues": 0,
@@ -3752,8 +4110,30 @@
         },
         "actions": {
           "summary": "failing",
-          "totalRuns": 26,
+          "totalRuns": 28,
           "runs": [
+            {
+              "id": 50504376082,
+              "workflowId": 449695086,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:23:41Z",
+              "url": "https://github.com/SimiaCryptus/SonicParkour/actions/runs/50504376082"
+            },
+            {
+              "id": 50504376026,
+              "workflowId": 449695084,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:23:33Z",
+              "url": "https://github.com/SimiaCryptus/SonicParkour/actions/runs/50504376026"
+            },
             {
               "id": 50504048170,
               "workflowId": 449695086,
@@ -3819,28 +4199,6 @@
               "event": "push",
               "updatedAt": "2026-12-19T15:01:12Z",
               "url": "https://github.com/SimiaCryptus/SonicParkour/actions/runs/50502040718"
-            },
-            {
-              "id": 50499992145,
-              "workflowId": 449695086,
-              "name": "Deploy to GitHub Pages",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-19T14:40:27Z",
-              "url": "https://github.com/SimiaCryptus/SonicParkour/actions/runs/50499992145"
-            },
-            {
-              "id": 50499992119,
-              "workflowId": 449695084,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-19T14:40:11Z",
-              "url": "https://github.com/SimiaCryptus/SonicParkour/actions/runs/50499992119"
             }
           ]
         },
@@ -3856,12 +4214,8 @@
       },
       "health": {
         "status": "critical",
-        "score": 65,
+        "score": 70,
         "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          },
           {
             "severity": "critical",
             "message": "GitHub Actions failing (Deploy to GitHub Pages)"
@@ -3881,7 +4235,7 @@
       "repoName": "wheres-wordy",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "8dd330d8a15499fae532fc35617418f8b728ffc7",
         "branch": "main",
         "describe": "heads/main",
@@ -4032,20 +4386,15 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 69,
+        "latencyMs": 78,
         "contentType": "text/html",
         "title": "Where's Wordo",
         "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -4060,7 +4409,7 @@
       "repoName": "wordsearch",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "cc94def08d80117546460e743cbc7b8fe5d5ca35",
         "branch": "main",
         "describe": "heads/main",
@@ -4082,7 +4431,7 @@
           "stars": 1,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/wordsearch"
         },
@@ -4098,8 +4447,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 26,
+          "totalRuns": 27,
           "runs": [
+            {
+              "id": 50510298690,
+              "workflowId": 449695417,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:34Z",
+              "url": "https://github.com/SimiaCryptus/wordsearch/actions/runs/50510298690"
+            },
             {
               "id": 50499984697,
               "workflowId": 449695415,
@@ -4176,39 +4536,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T22:37:51Z",
               "url": "https://github.com/SimiaCryptus/wordsearch/actions/runs/50174745313"
-            },
-            {
-              "id": 50174745271,
-              "workflowId": 449695415,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T22:37:52Z",
-              "url": "https://github.com/SimiaCryptus/wordsearch/actions/runs/50174745271"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/wordsearch/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/wordsearch/",
+        "finalUrl": "https://simiacryptus.github.io/wordsearch/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 76,
+        "contentType": "text/html",
+        "title": "Wordsearch",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -4223,7 +4583,7 @@
       "repoName": "xmas-cookies",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "39f4d2e27e451d2e91cdb9244a4f1eb586e3f00d",
         "branch": "main",
         "describe": "heads/main",
@@ -4245,7 +4605,7 @@
           "stars": 0,
           "openIssues": 0,
           "homepage": null,
-          "hasPages": false,
+          "hasPages": true,
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/xmas-cookies"
         },
@@ -4261,8 +4621,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 24,
+          "totalRuns": 25,
           "runs": [
+            {
+              "id": 50510302807,
+              "workflowId": 449697105,
+              "name": "Deploy to GitHub Pages",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "workflow_dispatch",
+              "updatedAt": "2026-12-19T16:21:02Z",
+              "url": "https://github.com/SimiaCryptus/xmas-cookies/actions/runs/50510302807"
+            },
             {
               "id": 50499529894,
               "workflowId": 449697105,
@@ -4339,39 +4710,39 @@
               "event": "push",
               "updatedAt": "2026-12-17T11:01:55Z",
               "url": "https://github.com/SimiaCryptus/xmas-cookies/actions/runs/50037509742"
-            },
-            {
-              "id": 50037509695,
-              "workflowId": 449697103,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-17T11:01:42Z",
-              "url": "https://github.com/SimiaCryptus/xmas-cookies/actions/runs/50037509695"
             }
           ]
         },
         "pages": {
-          "enabled": false
+          "enabled": true,
+          "status": "unknown",
+          "url": "https://simiacryptus.github.io/xmas-cookies/",
+          "cname": null,
+          "httpsEnforced": true,
+          "httpsCertState": null,
+          "buildType": "workflow",
+          "sourceBranch": "main",
+          "sourcePath": "/",
+          "buildError": null
         },
         "openPrCount": 0,
         "localBehindBy": 0
       },
       "liveCheck": {
-        "url": null,
-        "checked": false
+        "url": "https://simiacryptus.github.io/xmas-cookies/",
+        "finalUrl": "https://simiacryptus.github.io/xmas-cookies/",
+        "checked": true,
+        "ok": true,
+        "status": 200,
+        "latencyMs": 75,
+        "contentType": "text/html",
+        "title": "Xmas Cookies",
+        "error": null
       },
       "health": {
-        "status": "warning",
-        "score": 95,
-        "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     },
     {
@@ -4386,7 +4757,7 @@
       "repoName": "Math",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "4f3290c7818eda52eddcf2d8178c010a39d679a7",
         "branch": "main",
         "describe": "heads/main",
@@ -4537,19 +4908,15 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 132,
+        "latencyMs": 112,
         "contentType": "text/html",
         "title": "Mathematical Explorations — Living Research Pinboard",
         "error": null
       },
       "health": {
         "status": "warning",
-        "score": 90,
+        "score": 95,
         "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          },
           {
             "severity": "warning",
             "message": "GitHub Pages does not enforce HTTPS"
@@ -5962,7 +6329,7 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 142,
+        "latencyMs": 148,
         "contentType": "text/html",
         "title": "Pentagon Lattice Lab",
         "error": null
@@ -6355,7 +6722,7 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 81,
+        "latencyMs": 118,
         "contentType": "text/html",
         "title": "qqn-jax | Quadratic Quasi-Newton (QQN) optimizer, natively implemented in JAX and packaged as a drop-in Optax GradientTr",
         "error": null
@@ -6685,7 +7052,7 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 81,
+        "latencyMs": 118,
         "contentType": "text/html",
         "title": "qqn-jax | Quadratic Quasi-Newton (QQN) optimizer, natively implemented in JAX and packaged as a drop-in Optax GradientTr",
         "error": null
@@ -6713,7 +7080,7 @@
       "repoName": "qqn-optimizer",
       "local": {
         "initialized": true,
-        "submoduleState": "modified",
+        "submoduleState": "clean",
         "sha": "23c43e8456d148da6815aafa9b2b104bf34465b8",
         "branch": "main",
         "describe": "heads/main",
@@ -6823,12 +7190,8 @@
       },
       "health": {
         "status": "critical",
-        "score": 65,
+        "score": 70,
         "findings": [
-          {
-            "severity": "warning",
-            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
-          },
           {
             "severity": "critical",
             "message": "GitHub Actions failing (CI)"
@@ -7158,10 +7521,10 @@
       "local": {
         "initialized": true,
         "submoduleState": "modified",
-        "sha": "d98a78bcb53dcb8b8a96504187aa74127968b592",
+        "sha": "d115b8646749fe0d2c51b7717de5715209c8606e",
         "branch": "main",
         "describe": "heads/main",
-        "dirtyCount": 48,
+        "dirtyCount": 2,
         "hasWorkflows": true
       },
       "github": {
@@ -7174,7 +7537,7 @@
           "disabled": false,
           "private": true,
           "visibility": "private",
-          "pushedAt": "2026-12-19T15:19:09Z",
+          "pushedAt": "2026-12-19T15:39:58Z",
           "updatedAt": "2026-11-08T12:25:26Z",
           "stars": 0,
           "openIssues": 0,
@@ -7194,9 +7557,31 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "passing",
-          "totalRuns": 30,
+          "summary": "failing",
+          "totalRuns": 32,
           "runs": [
+            {
+              "id": 50506159902,
+              "workflowId": 451471163,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:41:37Z",
+              "url": "https://github.com/SimiaCryptus/Tools/actions/runs/50506159902"
+            },
+            {
+              "id": 50504833864,
+              "workflowId": 451471163,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:28:33Z",
+              "url": "https://github.com/SimiaCryptus/Tools/actions/runs/50504833864"
+            },
             {
               "id": 50504054080,
               "workflowId": 451471163,
@@ -7262,28 +7647,6 @@
               "event": "push",
               "updatedAt": "2026-12-19T11:42:06Z",
               "url": "https://github.com/SimiaCryptus/Tools/actions/runs/50483024046"
-            },
-            {
-              "id": 50416578472,
-              "workflowId": 451471163,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-19T00:15:17Z",
-              "url": "https://github.com/SimiaCryptus/Tools/actions/runs/50416578472"
-            },
-            {
-              "id": 50384624869,
-              "workflowId": 451471163,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-18T20:44:36Z",
-              "url": "https://github.com/SimiaCryptus/Tools/actions/runs/50384624869"
             }
           ]
         },
@@ -7291,15 +7654,15 @@
           "enabled": false
         },
         "openPrCount": 0,
-        "localBehindBy": 0
+        "localBehindBy": null
       },
       "liveCheck": {
         "url": null,
         "checked": false
       },
       "health": {
-        "status": "warning",
-        "score": 85,
+        "status": "critical",
+        "score": 55,
         "findings": [
           {
             "severity": "warning",
@@ -7307,7 +7670,11 @@
           },
           {
             "severity": "warning",
-            "message": "Working tree has 48 uncommitted change(s)"
+            "message": "Working tree has 2 uncommitted change(s)"
+          },
+          {
+            "severity": "critical",
+            "message": "GitHub Actions failing (CI)"
           }
         ]
       }
@@ -7465,11 +7832,11 @@
       "repoName": "entropy-codec",
       "local": {
         "initialized": true,
-        "submoduleState": "clean",
-        "sha": "76751a05eb47e08cc184cda861246f934e752e63",
+        "submoduleState": "modified",
+        "sha": "832864f9cf5eba84c989f11ca79763ecca1a0bac",
         "branch": "main",
-        "describe": "v0.0.2-6-g76751a0",
-        "dirtyCount": 0,
+        "describe": "v0.0.2-9-g832864f",
+        "dirtyCount": 2,
         "hasWorkflows": true
       },
       "github": {
@@ -7482,7 +7849,7 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T14:59:47Z",
+          "pushedAt": "2026-12-19T15:49:13Z",
           "updatedAt": "2026-12-04T23:08:58Z",
           "stars": 0,
           "openIssues": 0,
@@ -7491,7 +7858,7 @@
           "license": null,
           "htmlUrl": "https://github.com/SimiaCryptus/entropy-codec"
         },
-        "defaultBranchSha": "76751a05eb47e08cc184cda861246f934e752e63",
+        "defaultBranchSha": "832864f9cf5eba84c989f11ca79763ecca1a0bac",
         "latestRelease": {
           "tag": "v0.0.2",
           "name": "v0.0.2",
@@ -7502,13 +7869,34 @@
         },
         "latestTag": null,
         "unreleased": {
-          "aheadBy": 6,
+          "aheadBy": 9,
           "behindBy": 0,
           "status": "ahead",
           "baseRef": "v0.0.2",
           "baseKind": "release",
           "compareUrl": "https://github.com/SimiaCryptus/entropy-codec/compare/v0.0.2...main",
           "commits": [
+            {
+              "sha": "832864f",
+              "message": "style: apply clippy suggestions across entropy-codec crates",
+              "author": "Andrew Charneski",
+              "date": "2026-12-19T15:49:11Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/commit/832864f9cf5eba84c989f11ca79763ecca1a0bac"
+            },
+            {
+              "sha": "83082ab",
+              "message": "style: apply clippy suggestions in ecar_em and line_tree test",
+              "author": "Andrew Charneski",
+              "date": "2026-12-19T15:43:37Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/commit/83082ab974a79e0314b38e97ff91f6bc2d32bb2f"
+            },
+            {
+              "sha": "4e89d90",
+              "message": "style: format line tree CLI, server, and tests with rustfmt",
+              "author": "Andrew Charneski",
+              "date": "2026-12-19T15:43:09Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/commit/4e89d904295e50bcfab52906958e9083d0e6095f"
+            },
             {
               "sha": "76751a0",
               "message": "style: format line_tree_cli.rs with rustfmt",
@@ -7552,12 +7940,45 @@
               "url": "https://github.com/SimiaCryptus/entropy-codec/commit/830a6f158061c3633644c987d25dea172b740ea7"
             }
           ],
-          "note": "6 commits since v0.0.2"
+          "note": "9 commits since v0.0.2"
         },
         "actions": {
           "summary": "failing",
-          "totalRuns": 54,
+          "totalRuns": 57,
           "runs": [
+            {
+              "id": 50507105173,
+              "workflowId": 441495470,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:56:00Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50507105173"
+            },
+            {
+              "id": 50506540132,
+              "workflowId": 441495470,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:49:30Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50506540132"
+            },
+            {
+              "id": 50506492148,
+              "workflowId": 441495470,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:44:00Z",
+              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50506492148"
+            },
             {
               "id": 50502038658,
               "workflowId": 441495470,
@@ -7612,39 +8033,6 @@
               "event": "push",
               "updatedAt": "2026-12-18T17:21:21Z",
               "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50346895290"
-            },
-            {
-              "id": 50305581714,
-              "workflowId": 441495470,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-18T13:36:11Z",
-              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50305581714"
-            },
-            {
-              "id": 50299885190,
-              "workflowId": 441495471,
-              "name": "Release",
-              "status": "completed",
-              "conclusion": "success",
-              "branch": "v0.0.2",
-              "event": "push",
-              "updatedAt": "2026-12-18T13:03:59Z",
-              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50299885190"
-            },
-            {
-              "id": 50291058094,
-              "workflowId": 441495470,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-18T12:11:15Z",
-              "url": "https://github.com/SimiaCryptus/entropy-codec/actions/runs/50291058094"
             }
           ]
         },
@@ -7660,15 +8048,23 @@
       },
       "health": {
         "status": "critical",
-        "score": 67,
+        "score": 52,
         "findings": [
+          {
+            "severity": "warning",
+            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
+          },
+          {
+            "severity": "warning",
+            "message": "Working tree has 2 uncommitted change(s)"
+          },
           {
             "severity": "critical",
             "message": "GitHub Actions failing (CI)"
           },
           {
             "severity": "info",
-            "message": "6 unreleased commit(s) on main since v0.0.2"
+            "message": "9 unreleased commit(s) on main since v0.0.2"
           }
         ]
       }
@@ -8410,7 +8806,7 @@
         "checked": true,
         "ok": true,
         "status": 200,
-        "latencyMs": 68,
+        "latencyMs": 92,
         "contentType": "text/html",
         "title": "GitScope — Understand every change",
         "error": null
@@ -9395,8 +9791,19 @@
         },
         "actions": {
           "summary": "passing",
-          "totalRuns": 48,
+          "totalRuns": 49,
           "runs": [
+            {
+              "id": 50509374763,
+              "workflowId": 434724911,
+              "name": "Refresh Observatory Catalog & Snapshots",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "schedule",
+              "updatedAt": "2026-12-19T16:12:23Z",
+              "url": "https://github.com/SimiaCryptus/RTS/actions/runs/50509374763"
+            },
             {
               "id": 50499632314,
               "workflowId": 434724911,
@@ -9473,17 +9880,6 @@
               "event": "push",
               "updatedAt": "2026-12-18T20:45:30Z",
               "url": "https://github.com/SimiaCryptus/RTS/actions/runs/50384706121"
-            },
-            {
-              "id": 50346850303,
-              "workflowId": 451469979,
-              "name": "CI",
-              "status": "completed",
-              "conclusion": "success",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-18T17:14:25Z",
-              "url": "https://github.com/SimiaCryptus/RTS/actions/runs/50346850303"
             }
           ]
         },
@@ -9504,6 +9900,107 @@
       }
     },
     {
+      "path": "Tools/tools/site-doctor",
+      "parent": "Tools",
+      "depth": 2,
+      "group": "Tools",
+      "remoteUrl": "https://github.com/Simiacryptus/site-doctor.git",
+      "repoSlug": "Simiacryptus/site-doctor",
+      "repoUrl": "https://github.com/Simiacryptus/site-doctor",
+      "owner": "Simiacryptus",
+      "repoName": "site-doctor",
+      "local": {
+        "initialized": true,
+        "submoduleState": "modified",
+        "sha": "de86feaf50f45b512b5a6d231b8e94849230eabc",
+        "branch": "main",
+        "describe": "heads/main",
+        "dirtyCount": 10,
+        "hasWorkflows": true
+      },
+      "github": {
+        "error": null,
+        "repo": {
+          "fullName": "SimiaCryptus/site-doctor",
+          "description": "Website visibility, identity, exposure, and compatibility inspector. Debug how search engines, social platforms, AI crawlers, privacy auditors, and mobile visitors see your site.",
+          "defaultBranch": "main",
+          "archived": false,
+          "disabled": false,
+          "private": false,
+          "visibility": "public",
+          "pushedAt": "2026-12-19T16:00:46Z",
+          "updatedAt": "2026-12-19T15:40:20Z",
+          "stars": 0,
+          "openIssues": 0,
+          "homepage": null,
+          "hasPages": false,
+          "license": null,
+          "htmlUrl": "https://github.com/SimiaCryptus/site-doctor"
+        },
+        "defaultBranchSha": "de86feaf50f45b512b5a6d231b8e94849230eabc",
+        "latestRelease": null,
+        "latestTag": null,
+        "unreleased": {
+          "aheadBy": null,
+          "baseRef": null,
+          "compareUrl": null,
+          "commits": [],
+          "note": "No releases or tags"
+        },
+        "actions": {
+          "summary": "passing",
+          "totalRuns": 2,
+          "runs": [
+            {
+              "id": 50508274648,
+              "workflowId": 460509342,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T16:03:54Z",
+              "url": "https://github.com/SimiaCryptus/site-doctor/actions/runs/50508274648"
+            },
+            {
+              "id": 50506200107,
+              "workflowId": 460509342,
+              "name": "CI",
+              "status": "completed",
+              "conclusion": "failure",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:40:38Z",
+              "url": "https://github.com/SimiaCryptus/site-doctor/actions/runs/50506200107"
+            }
+          ]
+        },
+        "pages": {
+          "enabled": false
+        },
+        "openPrCount": 0,
+        "localBehindBy": 0
+      },
+      "liveCheck": {
+        "url": null,
+        "checked": false
+      },
+      "health": {
+        "status": "warning",
+        "score": 85,
+        "findings": [
+          {
+            "severity": "warning",
+            "message": "Checked-out commit differs from parent gitlink (+); commit parent or reset"
+          },
+          {
+            "severity": "warning",
+            "message": "Working tree has 10 uncommitted change(s)"
+          }
+        ]
+      }
+    },
+    {
       "path": "Tools/tools/tartlet",
       "parent": "Tools",
       "depth": 2,
@@ -9516,7 +10013,7 @@
       "local": {
         "initialized": true,
         "submoduleState": "clean",
-        "sha": "23ab06a88c431c46311e185307fdcf1f45f85f5d",
+        "sha": "d8aabb8eff056e628b2fa96cce2018f7373d1b4e",
         "branch": "main",
         "describe": "heads/main",
         "dirtyCount": 0,
@@ -9532,7 +10029,7 @@
           "disabled": false,
           "private": false,
           "visibility": "public",
-          "pushedAt": "2026-12-19T15:19:07Z",
+          "pushedAt": "2026-12-19T15:22:15Z",
           "updatedAt": "2026-11-07T22:46:26Z",
           "stars": 0,
           "openIssues": 0,
@@ -9541,7 +10038,7 @@
           "license": "Apache-2.0",
           "htmlUrl": "https://github.com/SimiaCryptus/tartlet"
         },
-        "defaultBranchSha": "23ab06a88c431c46311e185307fdcf1f45f85f5d",
+        "defaultBranchSha": "d8aabb8eff056e628b2fa96cce2018f7373d1b4e",
         "latestRelease": null,
         "latestTag": null,
         "unreleased": {
@@ -9552,9 +10049,20 @@
           "note": "No releases or tags"
         },
         "actions": {
-          "summary": "failing",
-          "totalRuns": 46,
+          "summary": "passing",
+          "totalRuns": 47,
           "runs": [
+            {
+              "id": 50504377976,
+              "workflowId": 399337750,
+              "name": "ci",
+              "status": "completed",
+              "conclusion": "success",
+              "branch": "main",
+              "event": "push",
+              "updatedAt": "2026-12-19T15:24:17Z",
+              "url": "https://github.com/SimiaCryptus/tartlet/actions/runs/50504377976"
+            },
             {
               "id": 50504050836,
               "workflowId": 399337750,
@@ -9631,17 +10139,6 @@
               "event": "push",
               "updatedAt": "2026-12-18T20:54:30Z",
               "url": "https://github.com/SimiaCryptus/tartlet/actions/runs/50384986875"
-            },
-            {
-              "id": 50346988339,
-              "workflowId": 399337750,
-              "name": "ci",
-              "status": "completed",
-              "conclusion": "failure",
-              "branch": "main",
-              "event": "push",
-              "updatedAt": "2026-12-18T17:22:25Z",
-              "url": "https://github.com/SimiaCryptus/tartlet/actions/runs/50346988339"
             }
           ]
         },
@@ -9656,14 +10153,9 @@
         "checked": false
       },
       "health": {
-        "status": "critical",
-        "score": 70,
-        "findings": [
-          {
-            "severity": "critical",
-            "message": "GitHub Actions failing (ci)"
-          }
-        ]
+        "status": "healthy",
+        "score": 100,
+        "findings": []
       }
     }
   ]

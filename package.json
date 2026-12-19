@@ -27,7 +27,9 @@
     "deploy:essays": "node scripts/sites-cli.mjs deploy essays",
     "audit": "node scripts/audit-modules.mjs",
     "audit:list": "node scripts/audit-modules.mjs --list-only",
-    "audit:offline": "node scripts/audit-modules.mjs --offline"
+    "audit:offline": "node scripts/audit-modules.mjs --offline",
+    "crawl": "node scripts/crawl-sites.mjs",
+    "crawl:render": "node scripts/crawl-sites.mjs --from-json reports/site-map.json"
   },
   "engines": {
     "node": ">=20.11.0"

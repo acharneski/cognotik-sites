@@ -6,11 +6,17 @@ const state = {
   category: 'all',
   site: 'all',
   status: 'all',
+  tableViewport: 'auto',
   expandedUrl: null,
   logFilter: 'all',
   socialIdx: 0,
+  serpDevice: 'desktop',
   snapIdx: 0,
   showDom: false,
+  showOverlay: false,
+  domTab: 'elements',
+  domViewFilter: 'all',
+  selectedDomIdx: -1,
   netFilter: 'all',
   linkTab: 'incoming',
   collapsedNodes: new Set(),
@@ -20,11 +26,53 @@ const state = {
 const detailCache = new Map();
 const domCache = new Map();
 
+function parseAnnotatedDomElements(htmlText) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlText, 'text/html');
+    const nodes = doc.querySelectorAll('[data-sd-rect]');
+    const elements = [];
+    nodes.forEach((el, idx) => {
+      const rectStr = el.getAttribute('data-sd-rect') || '';
+      const parts = rectStr.split(',').map((n) => Number.parseInt(n, 10));
+      if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return;
+      const [x, y, w, h] = parts;
+      const view = el.getAttribute('data-sd-view') || 'in-view';
+      const parentPctAttr = el.getAttribute('data-sd-parent-pct');
+      const parentPct = parentPctAttr != null ? Number.parseInt(parentPctAttr, 10) : null;
+      const tag = el.tagName.toLowerCase();
+      const idPart = el.id ? '#' + el.id : '';
+      const clsList = Array.from(el.classList || [])
+        .slice(0, 2)
+        .join('.');
+      const selector = tag + idPart + (clsList ? '.' + clsList : '');
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+      elements.push({
+        idx,
+        tag,
+        selector,
+        x,
+        y,
+        w,
+        h,
+        view,
+        baseView: view.split(',')[0] || 'in-view',
+        isOverflow: view.includes('overflow-x'),
+        parentPct: Number.isNaN(parentPct) ? null : parentPct,
+        text,
+      });
+    });
+    return elements;
+  } catch {
+    return [];
+  }
+}
+
 function ensureDomSnapshot(domPath, pageUrl) {
   if (!domPath) return null;
   const existing = domCache.get(domPath);
   if (existing) return existing;
-  const entry = { status: 'loading', text: null, error: null };
+  const entry = { status: 'loading', text: null, elements: [], error: null };
   domCache.set(domPath, entry);
   fetch(domPath)
     .then((res) => {
@@ -34,6 +82,7 @@ function ensureDomSnapshot(domPath, pageUrl) {
     .then((text) => {
       entry.status = 'loaded';
       entry.text = text;
+      entry.elements = parseAnnotatedDomElements(text);
       if (state.expandedUrl === pageUrl) renderPages();
     })
     .catch((err) => {
@@ -42,6 +91,14 @@ function ensureDomSnapshot(domPath, pageUrl) {
       if (state.expandedUrl === pageUrl) renderPages();
     });
   return entry;
+}
+
+function getPageSnapshots(p) {
+  return p?.playwright?.snapshots || [];
+}
+
+function getPageOverflowViewports(p) {
+  return getPageSnapshots(p).filter((s) => (s.overflowPx || 0) > 1);
 }
 
 function ensurePageDetail(p) {
@@ -71,16 +128,20 @@ function ensurePageDetail(p) {
 
 function pageErrorCountOf(pw) {
   if (!pw) return 0;
-  return typeof pw.pageErrorCount === 'number' ? pw.pageErrorCount : (pw.pageErrors?.length || 0);
+  return typeof pw.pageErrorCount === 'number' ? pw.pageErrorCount : pw.pageErrors?.length || 0;
 }
 
 function failedReqCountOf(pw) {
   if (!pw) return 0;
-  return typeof pw.failedRequestCount === 'number' ? pw.failedRequestCount : (pw.failedRequests?.length || 0);
+  return typeof pw.failedRequestCount === 'number'
+    ? pw.failedRequestCount
+    : pw.failedRequests?.length || 0;
 }
 
 function normTreeUrl(raw) {
-  return String(raw || '').trim().replace(/\/+$/, '');
+  return String(raw || '')
+    .trim()
+    .replace(/\/+$/, '');
 }
 
 function buildPageTree(pages) {
@@ -104,7 +165,9 @@ function buildPageTree(pages) {
   }
 
   // Sort shortest URL first so potential ancestors are always visited before descendants
-  const sortedByLen = [...nodes].sort((a, b) => a.norm.length - b.norm.length || a.norm.localeCompare(b.norm));
+  const sortedByLen = [...nodes].sort(
+    (a, b) => a.norm.length - b.norm.length || a.norm.localeCompare(b.norm)
+  );
   const roots = [];
 
   for (const node of sortedByLen) {
@@ -194,7 +257,8 @@ function esc(s) {
 function catBadge(cat) {
   if (cat === 'webring') return '<span class="badge accent">Webring</span>';
   if (cat === 'seed') return '<span class="badge accent">Seed Site</span>';
-  if (cat === 'cognotik-linked' || cat === 'linked') return '<span class="badge cyan">Linked Domain</span>';
+  if (cat === 'cognotik-linked' || cat === 'linked')
+    return '<span class="badge cyan">Linked Domain</span>';
   if (cat === 'github-pages') return '<span class="badge purple">GitHub Pages</span>';
   return '<span class="badge purple">' + esc(cat) + '</span>';
 }
@@ -215,26 +279,61 @@ function httpBadge(st) {
 function initMeta() {
   const m = REPORT.meta || {};
   const dur = ((m.durationMs || 0) / 1000).toFixed(1);
+  const vpText =
+    Array.isArray(m.viewports) && m.viewports.length
+      ? ' • Viewports: ' + m.viewports.map((v) => v.width + '×' + v.height).join(', ')
+      : '';
+  const domText = m.domThresholds
+    ? ' • DOM gate: >=' +
+      m.domThresholds.minPx +
+      'px, <=' +
+      m.domThresholds.maxParentPct +
+      '% parent'
+    : '';
   document.getElementById('metaSubtitle').textContent =
-    'Generated ' + new Date(m.generatedAt).toLocaleString() +
-    ' • Duration ' + dur + 's' +
-    ' • Site Doctor + Playwright (' + (m.playwrightEnabled ? 'snapshots & console logs captured' : 'Playwright disabled') + ')';
+    'Generated ' +
+    new Date(m.generatedAt).toLocaleString() +
+    ' • Duration ' +
+    dur +
+    's' +
+    ' • Site Doctor + Playwright (' +
+    (m.playwrightEnabled ? 'snapshots & console logs captured' : 'Playwright disabled') +
+    ')' +
+    vpText +
+    domText;
 }
 
 function renderKpis() {
   const s = REPORT.summary;
+  let totalViewportSnaps = 0;
+  let maxVpPerPage = 0;
+  let overflowPages = 0;
+  for (const p of REPORT.pages) {
+    const snaps = getPageSnapshots(p);
+    totalViewportSnaps += snaps.length;
+    if (snaps.length > maxVpPerPage) maxVpPerPage = snaps.length;
+    if (snaps.some((v) => (v.overflowPx || 0) > 1)) overflowPages++;
+  }
+
   const cards = [
     {
       label: 'Total Sites',
       value: s.totalSites,
-      sub: 'Webring: ' + s.byCategory.webring + ' • *.cognotik.com: ' + s.byCategory.cognotikLinked + ' • GH Pages: ' + s.byCategory.githubPages,
+      sub:
+        'Webring: ' +
+        s.byCategory.webring +
+        ' • *.cognotik.com: ' +
+        s.byCategory.cognotikLinked +
+        ' • GH Pages: ' +
+        s.byCategory.githubPages,
       cls: 'accent',
       onClick: () => switchTab('sites'),
     },
     {
       label: 'Total Pages',
       value: s.totalPages,
-      sub: 'Healthy: ' + s.healthyPages + ' • Warn: ' + s.warningPages + ' • Error: ' + s.errorPages,
+      sub:
+        'Healthy: ' + s.healthyPages + ' • Warn: ' + s.warningPages + ' • Error: ' + s.errorPages,
       cls: s.errorPages > 0 ? 'crit' : s.warningPages > 0 ? 'warn' : 'ok',
       onClick: () => applyQuickFilter('all'),
     },
@@ -268,12 +367,28 @@ function renderKpis() {
     },
     {
       label: 'Snapshots Captured',
-      value: s.snapshotsCaptured,
-      sub: 'of ' + s.totalPages + ' page(s) via Playwright',
+      value: totalViewportSnaps > 0 ? totalViewportSnaps : s.snapshotsCaptured,
+      sub:
+        maxVpPerPage > 1
+          ? s.snapshotsCaptured + ' page(s) × up to ' + maxVpPerPage + ' screen sizes + DOMs'
+          : 'of ' + s.totalPages + ' page(s) via Playwright',
       cls: 'ok',
       onClick: () => applyQuickFilter('all'),
     },
   ];
+
+  if (maxVpPerPage > 0) {
+    cards.push({
+      label: 'Responsive Overflow',
+      value: overflowPages,
+      sub:
+        overflowPages > 0
+          ? overflowPages + ' page(s) overflow X on >=1 viewport'
+          : '0 pages overflow X across ' + maxVpPerPage + ' viewport(s)',
+      cls: overflowPages > 0 ? 'warn' : 'ok',
+      onClick: () => applyQuickFilter('responsive-overflow'),
+    });
+  }
 
   const grid = document.getElementById('kpiGrid');
   grid.innerHTML = '';
@@ -281,9 +396,15 @@ function renderKpis() {
     const el = document.createElement('div');
     el.className = 'kpi ' + c.cls;
     el.innerHTML =
-      '<div class="kpi-label">' + esc(c.label) + '</div>' +
-      '<div class="kpi-value">' + esc(c.value) + '</div>' +
-      '<div class="kpi-sub">' + esc(c.sub) + '</div>';
+      '<div class="kpi-label">' +
+      esc(c.label) +
+      '</div>' +
+      '<div class="kpi-value">' +
+      esc(c.value) +
+      '</div>' +
+      '<div class="kpi-sub">' +
+      esc(c.sub) +
+      '</div>';
     el.addEventListener('click', c.onClick);
     grid.appendChild(el);
   }
@@ -297,7 +418,11 @@ function renderWarningsErrorsSummary() {
     return (
       st === 0 ||
       st >= 400 ||
-      (pw && (pw.consoleCounts.error > 0 || pw.consoleCounts.warning > 0 || pageErrorCountOf(pw) > 0 || !pw.loaded))
+      (pw &&
+        (pw.consoleCounts.error > 0 ||
+          pw.consoleCounts.warning > 0 ||
+          pageErrorCountOf(pw) > 0 ||
+          !pw.loaded))
     );
   });
 
@@ -320,7 +445,9 @@ function renderWarningsErrorsSummary() {
         badges.push('<span class="badge crit">' + p.playwright.consoleCounts.error + ' err</span>');
       }
       if (p.playwright?.consoleCounts?.warning) {
-        badges.push('<span class="badge warn">' + p.playwright.consoleCounts.warning + ' warn</span>');
+        badges.push(
+          '<span class="badge warn">' + p.playwright.consoleCounts.warning + ' warn</span>'
+        );
       }
       const firstMsg =
         p.health?.issues?.find((i) => i.severity === 'error')?.message ||
@@ -328,20 +455,32 @@ function renderWarningsErrorsSummary() {
         p.playwright?.loadError ||
         'HTTP ' + st;
       return (
-        '<div class="alert-item" data-jump-url="' + esc(p.finalUrl) + '">' +
-          '<div style="min-width:0">' +
-            '<div class="alert-url">' + esc(p.finalUrl) + '</div>' +
-            '<div class="alert-meta">' + esc(String(firstMsg).slice(0, 120)) + '</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + badges.join('') + '</div>' +
+        '<div class="alert-item" data-jump-url="' +
+        esc(p.finalUrl) +
+        '">' +
+        '<div style="min-width:0">' +
+        '<div class="alert-url">' +
+        esc(p.finalUrl) +
+        '</div>' +
+        '<div class="alert-meta">' +
+        esc(String(firstMsg).slice(0, 120)) +
+        '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' +
+        badges.join('') +
+        '</div>' +
         '</div>'
       );
     })
     .join('');
 
   panel.innerHTML =
-    '<h2>Warnings &amp; Errors Summary <span class="badge crit">' + flagged.length + ' page(s)</span></h2>' +
-    '<div class="alert-list">' + itemsHtml + '</div>';
+    '<h2>Warnings &amp; Errors Summary <span class="badge crit">' +
+    flagged.length +
+    ' page(s)</span></h2>' +
+    '<div class="alert-list">' +
+    itemsHtml +
+    '</div>';
 
   panel.querySelectorAll('[data-jump-url]').forEach((el) => {
     el.addEventListener('click', () => {
@@ -368,6 +507,32 @@ function populateSiteSelect() {
   }
 }
 
+function populateViewportSelect() {
+  const sel = document.getElementById('viewportFilter');
+  if (!sel) return;
+  const vpMap = new Map();
+  for (const v of REPORT.meta?.viewports || []) {
+    if (v && v.id && !vpMap.has(v.id)) vpMap.set(v.id, v.label || v.width + '×' + v.height);
+  }
+  for (const p of REPORT.pages) {
+    for (const v of getPageSnapshots(p)) {
+      if (v && v.id && !vpMap.has(v.id)) vpMap.set(v.id, v.label || v.width + '×' + v.height);
+    }
+  }
+  if (vpMap.size <= 1) {
+    sel.style.display = 'none';
+    return;
+  }
+  sel.innerHTML = '<option value="auto">Thumb: Default</option>';
+  for (const [id, label] of vpMap.entries()) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = 'Thumb: ' + label;
+    sel.appendChild(opt);
+  }
+  sel.style.display = '';
+}
+
 function filterPages() {
   const q = state.search.trim().toLowerCase();
   return REPORT.pages.filter((p) => {
@@ -382,11 +547,25 @@ function filterPages() {
     if (state.status === 'warning' && p.health.status !== 'warning') return false;
     if (state.status === 'issues' && p.health.status === 'healthy') return false;
     if (state.status === 'healthy' && p.health.status !== 'healthy') return false;
-    if (state.status === 'console-error' && !(pw && (pw.consoleCounts.error > 0 || pageErrorCountOf(pw) > 0))) return false;
+    if (
+      state.status === 'console-error' &&
+      !(pw && (pw.consoleCounts.error > 0 || pageErrorCountOf(pw) > 0))
+    )
+      return false;
     if (state.status === 'console-warn' && !(pw && pw.consoleCounts.warning > 0)) return false;
     if (state.status === 'page-error' && !(pw && pageErrorCountOf(pw) > 0)) return false;
-    if (state.status === 'http-error' && !(st === 0 || st >= 400 || (pw && failedReqCountOf(pw) > 0))) return false;
-    if (state.status === 'sitedr-issue' && !(sd && (sd.diagCounts.error > 0 || sd.diagCounts.warning > 0))) return false;
+    if (
+      state.status === 'http-error' &&
+      !(st === 0 || st >= 400 || (pw && failedReqCountOf(pw) > 0))
+    )
+      return false;
+    if (
+      state.status === 'sitedr-issue' &&
+      !(sd && (sd.diagCounts.error > 0 || sd.diagCounts.warning > 0))
+    )
+      return false;
+    if (state.status === 'responsive-overflow' && getPageOverflowViewports(p).length === 0)
+      return false;
 
     if (q) {
       const hay = [
@@ -414,31 +593,119 @@ function renderDetailRow(p) {
   const sidecar = p.detailPath ? ensurePageDetail(p) : null;
   const d = sidecar?.status === 'loaded' ? sidecar.data : null;
 
-  const snapList = d?.snapshots?.length ? d.snapshots : (pw?.snapshots?.length ? pw.snapshots : []);
+  const snapList = d?.snapshots?.length ? d.snapshots : pw?.snapshots?.length ? pw.snapshots : [];
   const activeSnapIdx = snapList.length ? Math.min(state.snapIdx, snapList.length - 1) : 0;
   const activeSnap = snapList.length ? snapList[activeSnapIdx] : null;
   const snapPath = activeSnap?.imagePath || p.snapshotPath || pw?.snapshotPath || null;
 
-  const snapTabsHtml = snapList.length > 1
-    ? '<div class="snap-tabs">' +
-      snapList
-        .map(
-          (s, idx) =>
-            '<button type="button" class="btn ' + (idx === activeSnapIdx ? 'active' : '') + '" data-snap-idx="' + idx + '">' +
-            esc(s.label || (s.width + '×' + s.height)) +
-            (s.overflowPx > 1 ? ' <span class="badge crit">+' + s.overflowPx + 'px</span>' : '') +
-            '</button>'
-        )
-        .join('') +
-      '</div>'
-    : '';
+  // Ensure annotated DOM is fetched whenever either DOM inspector or visual overlay is active
+  const domEntry =
+    (state.showDom || state.showOverlay) && activeSnap?.domPath
+      ? ensureDomSnapshot(activeSnap.domPath, p.finalUrl)
+      : null;
+
+  const snapTabsHtml =
+    snapList.length > 1
+      ? '<div class="snap-tabs">' +
+        snapList
+          .map(
+            (s, idx) =>
+              '<button type="button" class="btn ' +
+              (idx === activeSnapIdx ? 'active' : '') +
+              '" data-snap-idx="' +
+              idx +
+              '">' +
+              esc(s.label || s.width + '×' + s.height) +
+              (s.overflowPx > 1 ? ' <span class="badge crit">+' + s.overflowPx + 'px</span>' : '') +
+              '</button>'
+          )
+          .join('') +
+        '</div>'
+      : '';
 
   const snapCaption = activeSnap
-    ? p.finalUrl + ' — ' + (activeSnap.label || (activeSnap.width + '×' + activeSnap.height))
+    ? p.finalUrl + ' — ' + (activeSnap.label || activeSnap.width + '×' + activeSnap.height)
     : p.finalUrl;
 
+  let overlayLayerHtml = '';
+  if (
+    state.showOverlay &&
+    activeSnap &&
+    domEntry?.status === 'loaded' &&
+    domEntry.elements.length > 0
+  ) {
+    const vpW = Math.max(1, activeSnap.width || 1);
+    const vpH = Math.max(1, activeSnap.height || 1);
+    const boxes = domEntry.elements
+      .filter((el) => {
+        if (el.tag === 'body') return false;
+        if (el.y + el.h <= 0 || el.y >= vpH) return false;
+        if (el.w <= 0 || el.h <= 0) return false;
+        return true;
+      })
+      .slice(0, 120)
+      .map((el) => {
+        const leftPct = Math.max(0, Math.min(100, (el.x / vpW) * 100));
+        const topPct = Math.max(0, Math.min(100, (el.y / vpH) * 100));
+        const rightPct = Math.max(leftPct, Math.min(100, ((el.x + el.w) / vpW) * 100));
+        const bottomPct = Math.max(topPct, Math.min(100, ((el.y + el.h) / vpH) * 100));
+        const widthPct = Math.max(0.4, rightPct - leftPct);
+        const heightPct = Math.max(0.4, bottomPct - topPct);
+        const cls =
+          'snap-box' +
+          (el.isOverflow ? ' overflow-x' : el.baseView === 'partial' ? ' partial' : '') +
+          (state.selectedDomIdx === el.idx ? ' selected' : '');
+        const tip =
+          el.selector +
+          ' • (' +
+          el.x +
+          ',' +
+          el.y +
+          ') ' +
+          el.w +
+          '×' +
+          el.h +
+          (el.parentPct != null ? ' • ' + el.parentPct + '% parent' : '') +
+          ' • ' +
+          el.view;
+        return (
+          '<div class="' +
+          cls +
+          '" data-dom-select="' +
+          el.idx +
+          '" title="' +
+          esc(tip) +
+          '" ' +
+          'style="left:' +
+          leftPct.toFixed(2) +
+          '%;top:' +
+          topPct.toFixed(2) +
+          '%;width:' +
+          widthPct.toFixed(2) +
+          '%;height:' +
+          heightPct.toFixed(2) +
+          '%">' +
+          '<span class="snap-box-tag">' +
+          esc(el.selector) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+    overlayLayerHtml = '<div class="snap-overlay-layer">' + boxes + '</div>';
+  }
+
   const snapImgHtml = snapPath
-    ? '<img class="detail-snap" src="' + esc(snapPath) + '" data-lightbox="' + esc(snapPath) + '" data-caption="' + esc(snapCaption) + '" alt="Snapshot" />'
+    ? '<div class="snap-stage">' +
+      '<img class="detail-snap" src="' +
+      esc(snapPath) +
+      '" data-lightbox="' +
+      esc(snapPath) +
+      '" data-caption="' +
+      esc(snapCaption) +
+      '" alt="Snapshot" />' +
+      overlayLayerHtml +
+      '</div>'
     : '<div class="thumb-placeholder" style="width:100%;height:180px">No snapshot captured</div>';
 
   let snapMetaHtml = '';
@@ -447,44 +714,236 @@ function renderDetailRow(p) {
       activeSnap.overflowPx > 1
         ? '<span class="badge crit">overflow-x: +' + activeSnap.overflowPx + 'px</span>'
         : '<span class="badge ok">no x-overflow</span>';
-    const domBtn = activeSnap.domPath
-      ? '<button type="button" class="btn ' + (state.showDom ? 'active' : '') + '" data-toggle-dom="1" style="padding:3px 8px;font-size:11px">' +
-        (state.showDom ? 'Hide' : 'View') + ' Annotated DOM (' + (activeSnap.annotatedElementCount ?? 0) + '/' + (activeSnap.totalElementCount ?? 0) + ')' +
+    const domControls = activeSnap.domPath
+      ? '<button type="button" class="btn ' +
+        (state.showOverlay ? 'active' : '') +
+        '" data-toggle-overlay="1" style="padding:3px 8px;font-size:11px">' +
+        (state.showOverlay ? 'Hide' : 'Overlay') +
+        ' Layout Boxes' +
         '</button>' +
-        '<a class="btn" href="' + esc(activeSnap.domPath) + '" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11px">Raw DOM ↗</a>'
+        '<button type="button" class="btn ' +
+        (state.showDom ? 'active' : '') +
+        '" data-toggle-dom="1" style="padding:3px 8px;font-size:11px">' +
+        (state.showDom ? 'Hide' : 'Inspect') +
+        ' DOM (' +
+        (activeSnap.annotatedElementCount ?? 0) +
+        '/' +
+        (activeSnap.totalElementCount ?? 0) +
+        ')' +
+        '</button>' +
+        '<a class="btn" href="' +
+        esc(activeSnap.domPath) +
+        '" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11px">Raw DOM ↗</a>'
       : '';
     snapMetaHtml =
       '<div class="snap-meta">' +
-        '<span class="badge info">' + activeSnap.width + '×' + activeSnap.height + '</span>' +
-        '<span class="badge info">scroll ' + activeSnap.scrollWidth + '×' + activeSnap.scrollHeight + '</span>' +
-        overflowBadge +
-        domBtn +
+      '<span class="badge info">' +
+      activeSnap.width +
+      '×' +
+      activeSnap.height +
+      '</span>' +
+      '<span class="badge info">scroll ' +
+      activeSnap.scrollWidth +
+      '×' +
+      activeSnap.scrollHeight +
+      '</span>' +
+      overflowBadge +
+      domControls +
       '</div>';
   }
 
+  // Responsive multi-viewport gallery strip (shown prominently in the detail panel)
+  const vpGalleryHtml =
+    snapList.length > 1
+      ? '<div class="detail-section">' +
+        '<h3>Responsive Snapshots (' +
+        snapList.length +
+        ' Screen Sizes)</h3>' +
+        '<div class="vp-gallery">' +
+        snapList
+          .map((s, idx) => {
+            const isAct = idx === activeSnapIdx;
+            const ovBadge =
+              s.overflowPx > 1
+                ? '<span class="badge crit">+' + s.overflowPx + 'px</span>'
+                : '<span class="badge ok">ok</span>';
+            return (
+              '<div class="vp-card' +
+              (isAct ? ' active' : '') +
+              '" data-snap-idx="' +
+              idx +
+              '">' +
+              '<img class="vp-card-thumb" loading="lazy" src="' +
+              esc(s.imagePath) +
+              '" alt="' +
+              esc(s.label || s.id) +
+              '" />' +
+              '<div class="vp-card-head">' +
+              '<span>' +
+              esc(s.label || s.width + '×' + s.height) +
+              '</span>' +
+              ovBadge +
+              '</div>' +
+              '<div class="vp-card-sub">' +
+              '<span>scroll ' +
+              s.scrollWidth +
+              '×' +
+              s.scrollHeight +
+              '</span>' +
+              '<span>DOM ' +
+              (s.annotatedElementCount ?? 0) +
+              '/' +
+              (s.totalElementCount ?? 0) +
+              '</span>' +
+              '</div>' +
+              '</div>'
+            );
+          })
+          .join('') +
+        '</div>' +
+        '</div>'
+      : '';
+
   let domViewerHtml = '';
-  if (state.showDom && activeSnap?.domPath) {
-    const domEntry = ensureDomSnapshot(activeSnap.domPath, p.finalUrl);
+  if ((state.showDom || state.showOverlay) && activeSnap?.domPath) {
     if (domEntry?.status === 'loaded') {
-      const previewText = domEntry.text.length > 60000
-        ? domEntry.text.slice(0, 60000) + '\n\n<!-- truncated at 60,000 chars in preview; open Raw DOM for full file -->'
-        : domEntry.text;
+      const allEls = domEntry.elements || [];
+      const inViewCount = allEls.filter((e) => e.baseView === 'in-view').length;
+      const partialCount = allEls.filter((e) => e.baseView === 'partial').length;
+      const belowCount = allEls.filter((e) => e.baseView === 'below-fold').length;
+      const overflowCount = allEls.filter((e) => e.isOverflow).length;
+
+      const filteredEls = allEls.filter((e) => {
+        if (state.domViewFilter === 'all') return true;
+        if (state.domViewFilter === 'overflow-x') return e.isOverflow;
+        return e.baseView === state.domViewFilter;
+      });
+
+      const tabBtns =
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+        '<button type="button" class="btn ' +
+        (state.domTab === 'elements' ? 'active' : '') +
+        '" data-dom-tab="elements" style="padding:3px 8px;font-size:11px">Placed Elements (' +
+        allEls.length +
+        ')</button>' +
+        '<button type="button" class="btn ' +
+        (state.domTab === 'raw' ? 'active' : '') +
+        '" data-dom-tab="raw" style="padding:3px 8px;font-size:11px">Raw Annotated HTML</button>' +
+        '<button type="button" class="btn" data-copy-dom="' +
+        esc(activeSnap.domPath) +
+        '" style="padding:3px 8px;font-size:11px">Copy DOM</button>' +
+        '</div>';
+
+      let bodyHtml = '';
+      if (state.domTab === 'elements') {
+        const filterRow =
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">' +
+          [
+            ['all', 'All (' + allEls.length + ')'],
+            ['in-view', 'In-View (' + inViewCount + ')'],
+            ['partial', 'Partial (' + partialCount + ')'],
+            ['below-fold', 'Below Fold (' + belowCount + ')'],
+            ['overflow-x', 'Overflow-X (' + overflowCount + ')'],
+          ]
+            .map(
+              ([val, lbl]) =>
+                '<button type="button" class="btn ' +
+                (state.domViewFilter === val ? 'active' : '') +
+                '" data-dom-view="' +
+                val +
+                '" style="padding:3px 8px;font-size:11px">' +
+                lbl +
+                '</button>'
+            )
+            .join('') +
+          '</div>';
+
+        const elRows = filteredEls.length
+          ? filteredEls
+              .slice(0, 200)
+              .map((el) => {
+                const viewCls = el.isOverflow
+                  ? 'crit'
+                  : el.baseView === 'in-view'
+                    ? 'ok'
+                    : el.baseView === 'partial'
+                      ? 'warn'
+                      : 'info';
+                return (
+                  '<tr class="dom-el-row' +
+                  (state.selectedDomIdx === el.idx ? ' selected' : '') +
+                  '" data-dom-select="' +
+                  el.idx +
+                  '">' +
+                  '<td><strong>' +
+                  esc(el.selector) +
+                  '</strong></td>' +
+                  '<td>' +
+                  el.x +
+                  ', ' +
+                  el.y +
+                  '</td>' +
+                  '<td>' +
+                  el.w +
+                  '×' +
+                  el.h +
+                  '</td>' +
+                  '<td>' +
+                  (el.parentPct != null ? el.parentPct + '%' : 'root') +
+                  '</td>' +
+                  '<td><span class="badge ' +
+                  viewCls +
+                  '">' +
+                  esc(el.view) +
+                  '</span></td>' +
+                  '<td class="muted" style="font-family:var(--sans);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                  esc(el.text || '—') +
+                  '</td>' +
+                  '</tr>'
+                );
+              })
+              .join('')
+          : '<tr><td colspan="6" class="dim" style="text-align:center;padding:12px">No annotated elements match this placement filter.</td></tr>';
+
+        bodyHtml =
+          filterRow +
+          '<div class="dom-table-wrap"><table class="dom-table">' +
+          '<thead><tr><th>Element</th><th>Pos (x,y)</th><th>Size</th><th>% Parent</th><th>Placement</th><th>Text</th></tr></thead>' +
+          '<tbody>' +
+          elRows +
+          '</tbody>' +
+          '</table></div>';
+      } else {
+        const previewText =
+          domEntry.text.length > 60000
+            ? domEntry.text.slice(0, 60000) +
+              '\n\n<!-- truncated at 60,000 chars in preview; open Raw DOM for full file -->'
+            : domEntry.text;
+        bodyHtml = '<pre class="dom-box">' + esc(previewText) + '</pre>';
+      }
+
       domViewerHtml =
-        '<div class="detail-section" style="margin-top:10px">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
-            '<h3 style="margin:0">Layout-Annotated DOM (' + esc(activeSnap.label || activeSnap.id) + ')</h3>' +
-            '<button type="button" class="btn" data-copy-dom="' + esc(activeSnap.domPath) + '" style="padding:3px 8px;font-size:11px">Copy DOM</button>' +
-          '</div>' +
-          '<pre class="dom-box">' + esc(previewText) + '</pre>' +
+        '<div class="detail-section">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+        '<h3 style="margin:0">Layout-Annotated DOM — ' +
+        esc(activeSnap.label || activeSnap.id) +
+        '</h3>' +
+        tabBtns +
+        '</div>' +
+        bodyHtml +
         '</div>';
     } else if (domEntry?.status === 'error') {
       domViewerHtml =
-        '<div class="finding-item" style="margin-top:8px;border-color:var(--crit)">Failed to load annotated DOM (<span class="mono">' +
-        esc(activeSnap.domPath) + '</span>): ' + esc(domEntry.error) + '</div>';
+        '<div class="finding-item" style="margin-bottom:12px;border-color:var(--crit)">Failed to load annotated DOM (<span class="mono">' +
+        esc(activeSnap.domPath) +
+        '</span>): ' +
+        esc(domEntry.error) +
+        '</div>';
     } else {
       domViewerHtml =
-        '<div class="finding-item muted" style="margin-top:8px">Loading annotated DOM from <span class="mono">' +
-        esc(activeSnap.domPath) + '</span>...</div>';
+        '<div class="finding-item muted" style="margin-bottom:12px">Loading annotated DOM from <span class="mono">' +
+        esc(activeSnap.domPath) +
+        '</span>...</div>';
     }
   }
 
@@ -495,7 +954,11 @@ function renderDetailRow(p) {
         .map(
           (i) =>
             '<div class="finding-item">' +
-            '<span class="badge ' + (i.severity === 'error' ? 'crit' : 'warn') + '">' + esc(i.source) + '</span> ' +
+            '<span class="badge ' +
+            (i.severity === 'error' ? 'crit' : 'warn') +
+            '">' +
+            esc(i.source) +
+            '</span> ' +
             esc(i.message) +
             '</div>'
         )
@@ -505,14 +968,26 @@ function renderDetailRow(p) {
   if (p.detailPath && sidecar && sidecar.status !== 'loaded') {
     const statusBody =
       sidecar.status === 'loading'
-        ? '<div class="finding-item muted">Loading fine-grained console, network, icon, and link details from <span class="mono">' + esc(p.detailPath) + '</span>...</div>'
-        : '<div class="finding-item" style="border-color:var(--crit)"><strong>Could not fetch sidecar detail file</strong> (<span class="mono">' + esc(p.detailPath) + '</span>): ' + esc(sidecar.error) + '<div class="muted" style="margin-top:4px">If viewing locally via file://, serve this folder over HTTP (e.g. <span class="mono">npx serve</span> or <span class="mono">python3 -m http.server</span>).</div></div>';
+        ? '<div class="finding-item muted">Loading fine-grained console, network, icon, and link details from <span class="mono">' +
+          esc(p.detailPath) +
+          '</span>...</div>'
+        : '<div class="finding-item" style="border-color:var(--crit)"><strong>Could not fetch sidecar detail file</strong> (<span class="mono">' +
+          esc(p.detailPath) +
+          '</span>): ' +
+          esc(sidecar.error) +
+          '<div class="muted" style="margin-top:4px">If viewing locally via file://, serve this folder over HTTP (e.g. <span class="mono">npx serve</span> or <span class="mono">python3 -m http.server</span>).</div></div>';
     return (
       '<tr class="detail-row"><td colspan="6">' +
-        '<div class="detail-grid">' +
-          '<div>' + snapHtml + '</div>' +
-          '<div style="min-width:0"><div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' + statusBody + '</div>' +
-        '</div>' +
+      '<div class="detail-grid">' +
+      '<div>' +
+      snapHtml +
+      '</div>' +
+      '<div style="min-width:0"><div class="detail-section"><h3>Issues Summary</h3>' +
+      issuesHtml +
+      '</div>' +
+      statusBody +
+      '</div>' +
+      '</div>' +
       '</td></tr>'
     );
   }
@@ -527,7 +1002,8 @@ function renderDetailRow(p) {
   const networkSummary = d?.networkSummary ?? pw?.networkSummary ?? null;
   const icons = d?.icons ?? pw?.icons ?? [];
   const iconSummary = d?.iconSummary ?? p.icon ?? null;
-  const linksObj = d?.links ?? p.links ?? { incoming: [], outgoing: [], incomingCount: 0, outgoingCount: 0 };
+  const linksObj = d?.links ??
+    p.links ?? { incoming: [], outgoing: [], incomingCount: 0, outgoingCount: 0 };
   const socialObj = d?.social ?? sd?.social ?? null;
   const diagnostics = d?.diagnostics ?? sd?.diagnostics ?? [];
   const observers = d?.observers ?? sd?.observers ?? [];
@@ -536,34 +1012,71 @@ function renderDetailRow(p) {
   if (icons.length > 0 || iconSummary) {
     const uniqMsg =
       iconSummary && iconSummary.okCount > 1
-        ? (iconSummary.uniqueHashes === 1
-            ? '<span class="badge ok">All ' + iconSummary.okCount + ' OK variants byte-identical</span>'
-            : '<span class="badge info">' + iconSummary.uniqueHashes + ' distinct hashes across ' + iconSummary.okCount + ' OK variants</span>')
+        ? iconSummary.uniqueHashes === 1
+          ? '<span class="badge ok">All ' +
+            iconSummary.okCount +
+            ' OK variants byte-identical</span>'
+          : '<span class="badge info">' +
+            iconSummary.uniqueHashes +
+            ' distinct hashes across ' +
+            iconSummary.okCount +
+            ' OK variants</span>'
         : '';
     const cardsHtml = icons.length
       ? '<div class="icon-grid">' +
         icons
           .map((ic) => {
-            const dimText = ic.width && ic.height ? ic.width + '×' + ic.height : (ic.sizes || 'n/a');
+            const dimText = ic.width && ic.height ? ic.width + '×' + ic.height : ic.sizes || 'n/a';
             const preview = ic.ok
-              ? '<img class="icon-preview-img" src="' + esc(ic.url) + '" data-lightbox="' + esc(ic.url) + '" data-caption="Icon (' + esc(ic.rel) + ' • ' + esc(ic.format) + '): ' + esc(ic.url) + '" alt="Icon variant" />'
-              : '<span class="log-error" style="font-size:11px;padding:4px;text-align:center">' + esc(ic.error || ('HTTP ' + ic.status)) + '</span>';
+              ? '<img class="icon-preview-img" src="' +
+                esc(ic.url) +
+                '" data-lightbox="' +
+                esc(ic.url) +
+                '" data-caption="Icon (' +
+                esc(ic.rel) +
+                ' • ' +
+                esc(ic.format) +
+                '): ' +
+                esc(ic.url) +
+                '" alt="Icon variant" />'
+              : '<span class="log-error" style="font-size:11px;padding:4px;text-align:center">' +
+                esc(ic.error || 'HTTP ' + ic.status) +
+                '</span>';
             return (
-              '<div class="icon-card' + (ic.ok ? '' : ' broken') + '">' +
-                '<div class="icon-preview-box">' + preview + '</div>' +
-                '<div style="display:flex;gap:4px;flex-wrap:wrap">' +
-                  '<span class="badge ' + (ic.ok ? 'accent' : 'crit') + '">' + esc(ic.format || 'ICON') + '</span>' +
-                  httpBadge(ic.status) +
-                  (ic.sizes ? '<span class="badge info">' + esc(ic.sizes) + '</span>' : '') +
-                '</div>' +
-                '<div style="font-weight:600">' + esc(ic.rel || ic.source || 'icon') + '</div>' +
-                '<div class="muted" style="font-family:var(--mono);font-size:10.5px">' +
-                  'actual: ' + esc(dimText) + ' • ' + formatBytes(ic.byteSize) +
-                  (ic.hash ? '<br/>sha256: ' + esc(ic.hash) : '') +
-                '</div>' +
-                '<div class="mono" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(ic.url) + '">' +
-                  '<a href="' + esc(ic.url) + '" target="_blank" rel="noopener">' + esc(shortAssetLabel(ic.url)) + '</a>' +
-                '</div>' +
+              '<div class="icon-card' +
+              (ic.ok ? '' : ' broken') +
+              '">' +
+              '<div class="icon-preview-box">' +
+              preview +
+              '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap">' +
+              '<span class="badge ' +
+              (ic.ok ? 'accent' : 'crit') +
+              '">' +
+              esc(ic.format || 'ICON') +
+              '</span>' +
+              httpBadge(ic.status) +
+              (ic.sizes ? '<span class="badge info">' + esc(ic.sizes) + '</span>' : '') +
+              '</div>' +
+              '<div style="font-weight:600">' +
+              esc(ic.rel || ic.source || 'icon') +
+              '</div>' +
+              '<div class="muted" style="font-family:var(--mono);font-size:10.5px">' +
+              'actual: ' +
+              esc(dimText) +
+              ' • ' +
+              formatBytes(ic.byteSize) +
+              (ic.hash ? '<br/>sha256: ' + esc(ic.hash) : '') +
+              '</div>' +
+              '<div class="mono" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' +
+              esc(ic.url) +
+              '">' +
+              '<a href="' +
+              esc(ic.url) +
+              '" target="_blank" rel="noopener">' +
+              esc(shortAssetLabel(ic.url)) +
+              '</a>' +
+              '</div>' +
               '</div>'
             );
           })
@@ -571,7 +1084,13 @@ function renderDetailRow(p) {
         '</div>'
       : '<div class="muted">No icon declarations or /favicon.ico found on this page.</div>';
     iconsHtml =
-      '<div class="detail-section"><h3>Site &amp; Page Icons (' + icons.length + ' variant' + (icons.length === 1 ? '' : 's') + ') ' + uniqMsg + '</h3>' +
+      '<div class="detail-section"><h3>Site &amp; Page Icons (' +
+      icons.length +
+      ' variant' +
+      (icons.length === 1 ? '' : 's') +
+      ') ' +
+      uniqMsg +
+      '</h3>' +
       cardsHtml +
       '</div>';
   }
@@ -599,9 +1118,15 @@ function renderDetailRow(p) {
                 ? 'Errors (' + consoleCounts.error + ')'
                 : f === 'warning'
                   ? 'Warnings (' + consoleCounts.warning + ')'
-                  : 'Log/Info (' + (logs.length - consoleCounts.error - consoleCounts.warning) + ')';
+                  : 'Log/Info (' +
+                    (logs.length - consoleCounts.error - consoleCounts.warning) +
+                    ')';
           return (
-            '<button class="btn ' + (state.logFilter === f ? 'active' : '') + '" data-log-filter="' + f + '">' +
+            '<button class="btn ' +
+            (state.logFilter === f ? 'active' : '') +
+            '" data-log-filter="' +
+            f +
+            '">' +
             label +
             '</button>'
           );
@@ -613,8 +1138,12 @@ function renderDetailRow(p) {
       ? filteredLogs
           .map(
             (l) =>
-              '<div class="log-line log-' + esc(l.type) + '">' +
-              '<strong>[' + esc(l.type.toUpperCase()) + ']</strong> ' +
+              '<div class="log-line log-' +
+              esc(l.type) +
+              '">' +
+              '<strong>[' +
+              esc(l.type.toUpperCase()) +
+              ']</strong> ' +
               esc(l.text) +
               (l.location ? ' <span class="dim">(' + esc(l.location) + ')</span>' : '') +
               '</div>'
@@ -625,116 +1154,256 @@ function renderDetailRow(p) {
     consoleHtml = filterBtns + '<div class="console-box">' + lines + '</div>';
   }
 
-  const pageErrorsHtml =
-    pageErrors.length
-      ? '<div class="detail-section"><h3>Uncaught Page Errors (' + pageErrors.length + ')</h3><div class="console-box">' +
-        pageErrors
-          .map(
-            (e) =>
-              '<div class="log-line log-error"><strong>[PAGEERROR]</strong> ' +
-              esc(e.message) +
-              (e.stack ? '<pre style="margin:4px 0 0;white-space:pre-wrap;opacity:0.8">' + esc(e.stack) + '</pre>' : '') +
-              '</div>'
-          )
-          .join('') +
-        '</div></div>'
-      : '';
-
-  const netIssues = [...failedRequests, ...httpErrors];
-  const netHtml = netIssues.length
-    ? '<div class="detail-section"><h3>Failed Requests &amp; HTTP &gt;= 400 Subresources (' + netIssues.length + ')</h3><div class="console-box">' +
-      failedRequests
-        .map((r) => '<div class="log-line log-error">[FAILED ' + esc(r.method) + ' ' + esc(r.resourceType) + '] ' + esc(r.url) + ' — ' + esc(r.failure) + '</div>')
-        .join('') +
-      httpErrors
-        .map((r) => '<div class="log-line log-warning">[HTTP ' + esc(r.status) + ' ' + esc(r.resourceType) + '] ' + esc(r.url) + '</div>')
+  const pageErrorsHtml = pageErrors.length
+    ? '<div class="detail-section"><h3>Uncaught Page Errors (' +
+      pageErrors.length +
+      ')</h3><div class="console-box">' +
+      pageErrors
+        .map(
+          (e) =>
+            '<div class="log-line log-error"><strong>[PAGEERROR]</strong> ' +
+            esc(e.message) +
+            (e.stack
+              ? '<pre style="margin:4px 0 0;white-space:pre-wrap;opacity:0.8">' +
+                esc(e.stack) +
+                '</pre>'
+              : '') +
+            '</div>'
+        )
         .join('') +
       '</div></div>'
     : '';
 
-  const socialCards = socialObj?.cards || [];
+  const netIssues = [...failedRequests, ...httpErrors];
+  const netHtml = netIssues.length
+    ? '<div class="detail-section"><h3>Failed Requests &amp; HTTP &gt;= 400 Subresources (' +
+      netIssues.length +
+      ')</h3><div class="console-box">' +
+      failedRequests
+        .map(
+          (r) =>
+            '<div class="log-line log-error">[FAILED ' +
+            esc(r.method) +
+            ' ' +
+            esc(r.resourceType) +
+            '] ' +
+            esc(r.url) +
+            ' — ' +
+            esc(r.failure) +
+            '</div>'
+        )
+        .join('') +
+      httpErrors
+        .map(
+          (r) =>
+            '<div class="log-line log-warning">[HTTP ' +
+            esc(r.status) +
+            ' ' +
+            esc(r.resourceType) +
+            '] ' +
+            esc(r.url) +
+            '</div>'
+        )
+        .join('') +
+      '</div></div>'
+    : '';
+
+  const allPreviewCards = socialObj?.cards || [];
+  const googleCard =
+    allPreviewCards.find((c) => c.platform === 'Google Search' || c.cardType === 'serp_snippet') ||
+    null;
+  const socialCards = allPreviewCards.filter((c) => c !== googleCard);
   const missingTags = socialObj?.missingTags || [];
   let socialHtml = '';
-  if (socialCards.length > 0 || missingTags.length > 0) {
-    const activeIdx = Math.min(state.socialIdx, Math.max(0, socialCards.length - 1));
-    const card = socialCards[activeIdx];
-    const platformBtns =
-      socialCards.length > 1
-        ? '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
-          socialCards
-            .map(
-              (c, idx) =>
-                '<button class="btn ' + (idx === activeIdx ? 'active' : '') + '" data-social-idx="' + idx + '">' +
-                esc(c.platform) +
-                '</button>'
-            )
-            .join('') +
-          '</div>'
-        : '';
-
-    let cardBody = '';
-    if (card) {
-      const warnBadges = (card.warnings || [])
+  if (googleCard || socialCards.length > 0 || missingTags.length > 0) {
+    let googleColHtml = '';
+    if (googleCard) {
+      const favUrl = iconSummary?.primaryUrl || null;
+      const favHtml = favUrl
+        ? '<img src="' + esc(favUrl) + '" alt="" data-hide-on-error="1" />'
+        : '🌐';
+      const titleLen = (googleCard.title || '').length;
+      const descLen = (googleCard.description || '').length;
+      const isMobileSerp = state.serpDevice === 'mobile';
+      const gWarnBadges = (googleCard.warnings || [])
         .map((w) => '<span class="badge warn">' + esc(w) + '</span>')
         .join('');
+      const serpThumbHtml =
+        isMobileSerp && googleCard.imageUrl
+          ? '<img class="serp-thumb" src="' +
+            esc(googleCard.imageUrl) +
+            '" data-lightbox="' +
+            esc(googleCard.imageUrl) +
+            '" data-caption="SERP Thumbnail: ' +
+            esc(googleCard.imageUrl) +
+            '" alt="" data-hide-on-error="1" />'
+          : '';
 
-      if (card.platform === 'Google Search' || card.cardType === 'serp_snippet') {
-        const favUrl = iconSummary?.primaryUrl || null;
-        const favHtml = favUrl
-          ? '<img src="' + esc(favUrl) + '" alt="" data-hide-on-error="1" />'
-          : '🌐';
-        const titleLen = (card.title || '').length;
-        const descLen = (card.description || '').length;
-        cardBody =
-          '<div class="serp-card">' +
-            '<div class="serp-header">' +
-              '<div class="serp-favicon">' + favHtml + '</div>' +
-              '<div style="min-width:0;flex:1">' +
-                '<div class="serp-site">' + esc(p.siteHost || p.siteLabel || '') + '</div>' +
-                '<div class="serp-crumb">' + esc(card.displayUrl || p.finalUrl) + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="serp-title">' + esc(card.title || '(no title)') + (card.titleTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
-            '<div class="serp-desc">' + esc(card.description || '(No meta description — Google will generate a snippet from page text.)') + (card.descriptionTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
-            '<div class="social-card-meta">' +
-              '<span>title: <span class="mono">' + esc(card.titleSource || 'none') + '</span> (' + titleLen + '/60)</span>' +
-              '<span>desc: <span class="mono">' + esc(card.descriptionSource || 'none') + '</span> (' + descLen + '/160)</span>' +
-            '</div>' +
-            (warnBadges ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + warnBadges + '</div>' : '') +
-          '</div>';
-      } else {
+      googleColHtml =
+        '<div>' +
+        '<div class="preview-col-title">' +
+        '<span>Google Search Result Preview</span>' +
+        '<span style="display:inline-flex;gap:4px">' +
+        '<button type="button" class="btn ' +
+        (!isMobileSerp ? 'active' : '') +
+        '" data-serp-device="desktop" style="padding:2px 7px;font-size:11px">Desktop</button>' +
+        '<button type="button" class="btn ' +
+        (isMobileSerp ? 'active' : '') +
+        '" data-serp-device="mobile" style="padding:2px 7px;font-size:11px">Mobile</button>' +
+        '</span>' +
+        '</div>' +
+        '<div class="serp-card' +
+        (isMobileSerp ? ' mobile' : '') +
+        '">' +
+        '<div class="serp-header">' +
+        '<div class="serp-favicon">' +
+        favHtml +
+        '</div>' +
+        '<div style="min-width:0;flex:1">' +
+        '<div class="serp-site">' +
+        esc(p.siteHost || p.siteLabel || '') +
+        '</div>' +
+        '<div class="serp-crumb">' +
+        esc(googleCard.displayUrl || p.finalUrl) +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="serp-body-row">' +
+        '<div style="min-width:0;flex:1">' +
+        '<div class="serp-title">' +
+        esc(googleCard.title || '(no title)') +
+        (googleCard.titleTruncated ? ' <span class="badge warn">truncated</span>' : '') +
+        '</div>' +
+        '<div class="serp-desc">' +
+        esc(
+          googleCard.description ||
+            '(No meta description — Google will generate a snippet from page text.)'
+        ) +
+        (googleCard.descriptionTruncated ? ' <span class="badge warn">truncated</span>' : '') +
+        '</div>' +
+        '</div>' +
+        serpThumbHtml +
+        '</div>' +
+        '<div class="social-card-meta">' +
+        '<span>title: <span class="mono">' +
+        esc(googleCard.titleSource || 'none') +
+        '</span> (' +
+        titleLen +
+        '/60)</span>' +
+        '<span>desc: <span class="mono">' +
+        esc(googleCard.descriptionSource || 'none') +
+        '</span> (' +
+        descLen +
+        '/160)</span>' +
+        '</div>' +
+        (gWarnBadges
+          ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' +
+            gWarnBadges +
+            '</div>'
+          : '') +
+        '</div>' +
+        '</div>';
+    }
+
+    let socialColHtml = '';
+    if (socialCards.length > 0) {
+      const activeIdx = Math.min(state.socialIdx, Math.max(0, socialCards.length - 1));
+      const card = socialCards[activeIdx];
+      const platformBtns =
+        socialCards.length > 1
+          ? '<div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap">' +
+            socialCards
+              .map(
+                (c, idx) =>
+                  '<button type="button" class="btn ' +
+                  (idx === activeIdx ? 'active' : '') +
+                  '" data-social-idx="' +
+                  idx +
+                  '" style="padding:3px 8px;font-size:11px">' +
+                  esc(c.platform) +
+                  '</button>'
+              )
+              .join('') +
+            '</div>'
+          : '';
+
+      let cardBody = '';
+      if (card) {
+        const warnBadges = (card.warnings || [])
+          .map((w) => '<span class="badge warn">' + esc(w) + '</span>')
+          .join('');
         const probe = card.imageProbe;
         const probeBadge = probe
           ? '<span class="social-card-img-badge">' +
             (probe.width && probe.height ? probe.width + '×' + probe.height + ' • ' : '') +
-            'HTTP ' + probe.status +
+            'HTTP ' +
+            probe.status +
             (probe.byteSize ? ' • ' + formatBytes(probe.byteSize) : '') +
             '</span>'
           : '';
         const imgSection = card.imageUrl
           ? '<div class="social-card-img-wrap">' +
-              '<img class="social-card-img" src="' + esc(card.imageUrl) + '" data-lightbox="' + esc(card.imageUrl) + '" data-caption="Social Image (' + esc(card.platform) + '): ' + esc(card.imageUrl) + '" alt="Social preview image" data-fallback-next="1" />' +
-              '<div style="display:none;color:var(--crit);font-size:12px;padding:12px;text-align:center">Failed to load social image: ' + esc(card.imageUrl) + '</div>' +
-              probeBadge +
+            '<img class="social-card-img" src="' +
+            esc(card.imageUrl) +
+            '" data-lightbox="' +
+            esc(card.imageUrl) +
+            '" data-caption="Social Image (' +
+            esc(card.platform) +
+            '): ' +
+            esc(card.imageUrl) +
+            '" alt="Social preview image" data-fallback-next="1" />' +
+            '<div style="display:none;color:var(--crit);font-size:12px;padding:12px;text-align:center">Failed to load social image: ' +
+            esc(card.imageUrl) +
+            '</div>' +
+            probeBadge +
             '</div>'
           : '<div class="social-card-img-wrap" style="aspect-ratio:4/1"><span class="dim" style="font-size:12px">No social preview image (og:image / twitter:image missing)</span></div>';
 
         cardBody =
-          '<div class="social-card"' + (card.accentColor ? ' style="border-left:4px solid ' + esc(card.accentColor) + '"' : '') + '>' +
-            imgSection +
-            '<div class="social-card-body">' +
-              '<div class="social-card-domain">' + esc(card.displayUrl || p.siteHost) + ' • ' + esc(card.cardType || card.platform) + '</div>' +
-              '<div class="social-card-title">' + esc(card.title || '(no title)') + (card.titleTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
-              '<div class="social-card-desc">' + esc(card.description || '(no description)') + (card.descriptionTruncated ? ' <span class="badge warn">truncated</span>' : '') + '</div>' +
-              '<div class="social-card-meta">' +
-                (card.titleSource ? '<span>title: <span class="mono">' + esc(card.titleSource) + '</span></span>' : '') +
-                (card.descriptionSource ? '<span>desc: <span class="mono">' + esc(card.descriptionSource) + '</span></span>' : '') +
-                (card.imageSource ? '<span>img: <span class="mono">' + esc(card.imageSource) + '</span></span>' : '') +
-              '</div>' +
-              (warnBadges ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + warnBadges + '</div>' : '') +
-            '</div>' +
+          '<div class="social-card"' +
+          (card.accentColor ? ' style="border-left:4px solid ' + esc(card.accentColor) + '"' : '') +
+          '>' +
+          imgSection +
+          '<div class="social-card-body">' +
+          '<div class="social-card-domain">' +
+          esc(card.displayUrl || p.siteHost) +
+          ' • ' +
+          esc(card.cardType || card.platform) +
+          '</div>' +
+          '<div class="social-card-title">' +
+          esc(card.title || '(no title)') +
+          (card.titleTruncated ? ' <span class="badge warn">truncated</span>' : '') +
+          '</div>' +
+          '<div class="social-card-desc">' +
+          esc(card.description || '(no description)') +
+          (card.descriptionTruncated ? ' <span class="badge warn">truncated</span>' : '') +
+          '</div>' +
+          '<div class="social-card-meta">' +
+          (card.titleSource
+            ? '<span>title: <span class="mono">' + esc(card.titleSource) + '</span></span>'
+            : '') +
+          (card.descriptionSource
+            ? '<span>desc: <span class="mono">' + esc(card.descriptionSource) + '</span></span>'
+            : '') +
+          (card.imageSource
+            ? '<span>img: <span class="mono">' + esc(card.imageSource) + '</span></span>'
+            : '') +
+          '</div>' +
+          (warnBadges
+            ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' +
+              warnBadges +
+              '</div>'
+            : '') +
+          '</div>' +
           '</div>';
       }
+
+      socialColHtml =
+        '<div>' +
+        '<div class="preview-col-title"><span>Social Link Previews</span></div>' +
+        platformBtns +
+        cardBody +
+        '</div>';
     }
 
     const missingHtml = missingTags.length
@@ -743,7 +1412,14 @@ function renderDetailRow(p) {
         '</div>'
       : '';
 
-    socialHtml = '<div class="detail-section"><h3>Search &amp; Social Previews</h3>' + platformBtns + cardBody + missingHtml + '</div>';
+    socialHtml =
+      '<div class="detail-section"><h3>Search &amp; Social Previews</h3>' +
+      '<div class="previews-grid">' +
+      googleColHtml +
+      socialColHtml +
+      '</div>' +
+      missingHtml +
+      '</div>';
   }
 
   const assets = networkAssets;
@@ -752,10 +1428,13 @@ function renderDetailRow(p) {
   if (assets.length > 0) {
     const filteredAssets = assets.filter((a) => {
       if (state.netFilter === 'all') return true;
-      if (state.netFilter === 'error') return Boolean(a.failure) || (a.status != null && a.status >= 400);
+      if (state.netFilter === 'error')
+        return Boolean(a.failure) || (a.status != null && a.status >= 400);
       if (state.netFilter === 'slow') return (a.durationMs || 0) >= 500;
-      if (state.netFilter === 'code') return a.type === 'script' || a.type === 'stylesheet' || a.type === 'document';
-      if (state.netFilter === 'media') return a.type === 'image' || a.type === 'media' || a.type === 'font';
+      if (state.netFilter === 'code')
+        return a.type === 'script' || a.type === 'stylesheet' || a.type === 'document';
+      if (state.netFilter === 'media')
+        return a.type === 'image' || a.type === 'media' || a.type === 'font';
       if (state.netFilter === 'data') return a.type === 'fetch' || a.type === 'xhr';
       return true;
     });
@@ -765,7 +1444,10 @@ function renderDetailRow(p) {
       '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center">' +
       [
         ['all', 'All (' + assets.length + ')'],
-        ['error', 'Errors (' + ((netSum?.failedCount || 0) + (netSum?.errorStatusCount || 0)) + ')'],
+        [
+          'error',
+          'Errors (' + ((netSum?.failedCount || 0) + (netSum?.errorStatusCount || 0)) + ')',
+        ],
         ['slow', 'Slow >500ms'],
         ['code', 'Doc/JS/CSS'],
         ['media', 'Img/Font/Media'],
@@ -773,12 +1455,23 @@ function renderDetailRow(p) {
       ]
         .map(
           ([val, lbl]) =>
-            '<button class="btn ' + (state.netFilter === val ? 'active' : '') + '" data-net-filter="' + val + '">' + lbl + '</button>'
+            '<button class="btn ' +
+            (state.netFilter === val ? 'active' : '') +
+            '" data-net-filter="' +
+            val +
+            '">' +
+            lbl +
+            '</button>'
         )
         .join('') +
       (netSum
         ? '<span class="muted" style="font-size:11.5px;margin-left:auto">' +
-          netSum.totalRequests + ' reqs • ' + formatBytes(netSum.totalBytes) + ' • ' + netSum.timelineMs + ' ms</span>'
+          netSum.totalRequests +
+          ' reqs • ' +
+          formatBytes(netSum.totalBytes) +
+          ' • ' +
+          netSum.timelineMs +
+          ' ms</span>'
         : '') +
       '</div>';
 
@@ -791,21 +1484,46 @@ function renderDetailRow(p) {
               ? '<span class="badge crit" title="' + esc(a.failure) + '">FAIL</span>'
               : httpBadge(a.status);
             const leftPct = Math.min(98, Math.max(0, ((a.startMs || 0) / totalTimeline) * 100));
-            const widthPct = Math.min(100 - leftPct, Math.max(1.5, ((a.durationMs || 1) / totalTimeline) * 100));
+            const widthPct = Math.min(
+              100 - leftPct,
+              Math.max(1.5, ((a.durationMs || 1) / totalTimeline) * 100)
+            );
             return (
               '<tr>' +
-                '<td>' + stBadge + '</td>' +
-                '<td><span class="badge info">' + esc(a.type) + '</span></td>' +
-                '<td class="net-url-cell" title="' + esc(a.url) + '"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(shortAssetLabel(a.url)) + '</a>' +
-                  (a.failure ? ' <span class="log-error">(' + esc(a.failure) + ')</span>' : '') +
-                '</td>' +
-                '<td>' + formatBytes(a.size) + '</td>' +
-                '<td>' +
-                  '<span class="wf-track" title="start: ' + (a.startMs ?? 0) + 'ms, dur: ' + (a.durationMs ?? 0) + 'ms">' +
-                    '<span class="wf-bar ' + (isErr ? 'err' : isSlow ? 'slow' : '') + '" style="left:' + leftPct.toFixed(1) + '%;width:' + widthPct.toFixed(1) + '%"></span>' +
-                  '</span>' +
-                  (a.durationMs != null ? a.durationMs + ' ms' : '—') +
-                '</td>' +
+              '<td>' +
+              stBadge +
+              '</td>' +
+              '<td><span class="badge info">' +
+              esc(a.type) +
+              '</span></td>' +
+              '<td class="net-url-cell" title="' +
+              esc(a.url) +
+              '"><a href="' +
+              esc(a.url) +
+              '" target="_blank" rel="noopener">' +
+              esc(shortAssetLabel(a.url)) +
+              '</a>' +
+              (a.failure ? ' <span class="log-error">(' + esc(a.failure) + ')</span>' : '') +
+              '</td>' +
+              '<td>' +
+              formatBytes(a.size) +
+              '</td>' +
+              '<td>' +
+              '<span class="wf-track" title="start: ' +
+              (a.startMs ?? 0) +
+              'ms, dur: ' +
+              (a.durationMs ?? 0) +
+              'ms">' +
+              '<span class="wf-bar ' +
+              (isErr ? 'err' : isSlow ? 'slow' : '') +
+              '" style="left:' +
+              leftPct.toFixed(1) +
+              '%;width:' +
+              widthPct.toFixed(1) +
+              '%"></span>' +
+              '</span>' +
+              (a.durationMs != null ? a.durationMs + ' ms' : '—') +
+              '</td>' +
               '</tr>'
             );
           })
@@ -813,7 +1531,9 @@ function renderDetailRow(p) {
       : '<tr><td colspan="5" class="dim" style="text-align:center;padding:12px">No assets match filter.</td></tr>';
 
     networkHtml =
-      '<div class="detail-section"><h3>Network &amp; Assets Loading (' + assets.length + ')</h3>' +
+      '<div class="detail-section"><h3>Network &amp; Assets Loading (' +
+      assets.length +
+      ')</h3>' +
       netBtns +
       '<div class="net-wrap"><table class="net-table"><thead><tr><th>Status</th><th>Type</th><th>Asset</th><th>Size</th><th>Timing</th></tr></thead><tbody>' +
       assetRows +
@@ -832,7 +1552,13 @@ function renderDetailRow(p) {
     ]
       .map(
         ([val, lbl]) =>
-          '<button class="btn ' + (state.linkTab === val ? 'active' : '') + '" data-link-tab="' + val + '">' + lbl + '</button>'
+          '<button class="btn ' +
+          (state.linkTab === val ? 'active' : '') +
+          '" data-link-tab="' +
+          val +
+          '">' +
+          lbl +
+          '</button>'
       )
       .join('') +
     '</div>';
@@ -855,16 +1581,30 @@ function renderDetailRow(p) {
               : '<span class="badge info">external</span>';
           return (
             '<div class="link-row">' +
-              '<div style="min-width:0">' +
-                (l.title ? '<div style="font-weight:600;font-size:12px">' + esc(l.title.slice(0, 75)) + '</div>' : '') +
-                (canJump
-                  ? '<span class="link-row-url link-jump" data-jump-page="' + esc(l.url) + '">' + esc(l.url) + '</span>'
-                  : '<a class="link-row-url" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.url) + '</a>') +
-              '</div>' +
-              '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
-                scopeBadge +
-                '<a href="' + esc(l.url) + '" target="_blank" rel="noopener" title="Open live URL">↗</a>' +
-              '</div>' +
+            '<div style="min-width:0">' +
+            (l.title
+              ? '<div style="font-weight:600;font-size:12px">' +
+                esc(l.title.slice(0, 75)) +
+                '</div>'
+              : '') +
+            (canJump
+              ? '<span class="link-row-url link-jump" data-jump-page="' +
+                esc(l.url) +
+                '">' +
+                esc(l.url) +
+                '</span>'
+              : '<a class="link-row-url" href="' +
+                esc(l.url) +
+                '" target="_blank" rel="noopener">' +
+                esc(l.url) +
+                '</a>') +
+            '</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
+            scopeBadge +
+            '<a href="' +
+            esc(l.url) +
+            '" target="_blank" rel="noopener" title="Open live URL">↗</a>' +
+            '</div>' +
             '</div>'
           );
         })
@@ -874,19 +1614,32 @@ function renderDetailRow(p) {
   const interPageLinksHtml =
     '<div class="detail-section"><h3>Inter-Page Links (Incoming &amp; Outgoing)</h3>' +
     linkTabBtns +
-    '<div class="links-box">' + linkRowsHtml + '</div></div>';
+    '<div class="links-box">' +
+    linkRowsHtml +
+    '</div></div>';
 
   const sdDiags = diagnostics.filter((d) => d.severity === 'error' || d.severity === 'warning');
   const sdHtml = sdDiags.length
-    ? '<div class="detail-section"><h3>Site Doctor Diagnostics (' + sdDiags.length + ' warnings/errors)</h3>' +
+    ? '<div class="detail-section"><h3>Site Doctor Diagnostics (' +
+      sdDiags.length +
+      ' warnings/errors)</h3>' +
       sdDiags
         .slice(0, 20)
         .map(
           (d) =>
             '<div class="finding-item">' +
-            '<span class="badge ' + (d.severity === 'error' ? 'crit' : 'warn') + '">' + esc(d.domain) + '</span> ' +
-            '<strong>' + esc(d.title) + '</strong> — ' + esc(d.message) +
-            (d.fix ? '<div class="muted" style="margin-top:3px">Fix: ' + esc(d.fix) + '</div>' : '') +
+            '<span class="badge ' +
+            (d.severity === 'error' ? 'crit' : 'warn') +
+            '">' +
+            esc(d.domain) +
+            '</span> ' +
+            '<strong>' +
+            esc(d.title) +
+            '</strong> — ' +
+            esc(d.message) +
+            (d.fix
+              ? '<div class="muted" style="margin-top:3px">Fix: ' + esc(d.fix) + '</div>'
+              : '') +
             '</div>'
         )
         .join('') +
@@ -898,7 +1651,11 @@ function renderDetailRow(p) {
       observers
         .map(
           (o) =>
-            '<div class="observer-card"><strong>' + esc(o.label) + '</strong><div class="muted" style="margin-top:3px">' + esc(o.verdict) + '</div></div>'
+            '<div class="observer-card"><strong>' +
+            esc(o.label) +
+            '</strong><div class="muted" style="margin-top:3px">' +
+            esc(o.verdict) +
+            '</div></div>'
         )
         .join('') +
       '</div></div>'
@@ -906,31 +1663,46 @@ function renderDetailRow(p) {
 
   return (
     '<tr class="detail-row"><td colspan="6">' +
-      '<div class="detail-grid">' +
-        '<div>' +
-          snapHtml +
-          '<div style="margin-top:10px;font-size:12px" class="muted">' +
-            '<div><strong>URL:</strong> <a href="' + esc(p.finalUrl) + '" target="_blank" rel="noopener">' + esc(p.finalUrl) + '</a></div>' +
-            (sd?.canonical ? '<div><strong>Canonical:</strong> <span class="mono">' + esc(sd.canonical) + '</span></div>' : '') +
-            (pw ? '<div><strong>Playwright Load:</strong> ' + pw.loadTimeMs + ' ms</div>' : '') +
-            '<div><strong>Discovered via:</strong> ' + esc(p.discoveredVia) + '</div>' +
-            '<div style="margin-top:8px"><button type="button" class="btn" data-open-page-graph="' + esc(p.siteKey) + '">View Site in 3D Page Graph</button></div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="min-width:0">' +
-          domViewerHtml +
-          '<div class="detail-section"><h3>Issues Summary</h3>' + issuesHtml + '</div>' +
-          iconsHtml +
-          interPageLinksHtml +
-          socialHtml +
-          networkHtml +
-          '<div class="detail-section"><h3>Captured Console Logs</h3>' + consoleHtml + '</div>' +
-          pageErrorsHtml +
-          netHtml +
-          sdHtml +
-          observersHtml +
-        '</div>' +
-      '</div>' +
+    '<div class="detail-grid">' +
+    '<div>' +
+    snapHtml +
+    '<div style="margin-top:10px;font-size:12px" class="muted">' +
+    '<div><strong>URL:</strong> <a href="' +
+    esc(p.finalUrl) +
+    '" target="_blank" rel="noopener">' +
+    esc(p.finalUrl) +
+    '</a></div>' +
+    (sd?.canonical
+      ? '<div><strong>Canonical:</strong> <span class="mono">' + esc(sd.canonical) + '</span></div>'
+      : '') +
+    (pw ? '<div><strong>Playwright Load:</strong> ' + pw.loadTimeMs + ' ms</div>' : '') +
+    '<div><strong>Discovered via:</strong> ' +
+    esc(p.discoveredVia) +
+    '</div>' +
+    '<div style="margin-top:8px"><button type="button" class="btn" data-open-page-graph="' +
+    esc(p.siteKey) +
+    '">View Site in 3D Page Graph</button></div>' +
+    '</div>' +
+    '</div>' +
+    '<div style="min-width:0">' +
+    vpGalleryHtml +
+    domViewerHtml +
+    socialHtml +
+    '<div class="detail-section"><h3>Issues Summary</h3>' +
+    issuesHtml +
+    '</div>' +
+    iconsHtml +
+    interPageLinksHtml +
+    networkHtml +
+    '<div class="detail-section"><h3>Captured Console Logs</h3>' +
+    consoleHtml +
+    '</div>' +
+    pageErrorsHtml +
+    netHtml +
+    sdHtml +
+    observersHtml +
+    '</div>' +
+    '</div>' +
     '</td></tr>'
   );
 }
@@ -951,11 +1723,18 @@ function renderPages() {
   for (const r of roots) collectVisible(r);
 
   document.getElementById('pageCountLabel').textContent =
-    'Showing ' + visibleNodes.length + ' visible (' + list.length + ' matching of ' + REPORT.pages.length + ' total)';
+    'Showing ' +
+    visibleNodes.length +
+    ' visible (' +
+    list.length +
+    ' matching of ' +
+    REPORT.pages.length +
+    ' total)';
 
   const tbody = document.getElementById('pagesBody');
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">No pages match the current filter.</td></tr>';
+    tbody.innerHTML =
+      '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px">No pages match the current filter.</td></tr>';
     return;
   }
 
@@ -966,8 +1745,36 @@ function renderPages() {
     const sd = p.sitedr;
     const st = p.httpStatus ?? sd?.status ?? 0;
     const title = pw?.renderedTitle || sd?.title || '(untitled)';
-    const snapCell = pw?.snapshotPath
-      ? '<img class="thumb" loading="lazy" src="' + esc(pw.snapshotPath) + '" data-lightbox="' + esc(pw.snapshotPath) + '" data-caption="' + esc(p.finalUrl) + '" alt="Snapshot" />'
+    const snaps = getPageSnapshots(p);
+    const chosenSnap =
+      state.tableViewport !== 'auto'
+        ? snaps.find((s) => s.id === state.tableViewport) || snaps[0] || null
+        : null;
+    const rowThumbPath = chosenSnap?.imagePath || pw?.snapshotPath || null;
+    const rowThumbCaption = chosenSnap
+      ? p.finalUrl + ' — ' + (chosenSnap.label || chosenSnap.width + '×' + chosenSnap.height)
+      : p.finalUrl;
+    const overflowVps = getPageOverflowViewports(p);
+    const thumbPill =
+      overflowVps.length > 0
+        ? '<span class="thumb-pill overflow">' +
+          esc(overflowVps[0].id) +
+          ' +' +
+          overflowVps[0].overflowPx +
+          'px</span>'
+        : snaps.length > 1
+          ? '<span class="thumb-pill">' + snaps.length + ' sizes</span>'
+          : '';
+    const snapCell = rowThumbPath
+      ? '<div class="thumb-wrap"><img class="thumb" loading="lazy" src="' +
+        esc(rowThumbPath) +
+        '" data-lightbox="' +
+        esc(rowThumbPath) +
+        '" data-caption="' +
+        esc(rowThumbCaption) +
+        '" alt="Snapshot" />' +
+        thumbPill +
+        '</div>'
       : '<div class="thumb-placeholder">none</div>';
 
     const rtBadges = [];
@@ -975,9 +1782,16 @@ function renderPages() {
       const peC = pageErrorCountOf(pw);
       const frC = failedReqCountOf(pw);
       if (peC > 0) rtBadges.push('<span class="badge crit">' + peC + ' pageErr</span>');
-      if (pw.consoleCounts.error > 0) rtBadges.push('<span class="badge crit">' + pw.consoleCounts.error + ' err</span>');
-      if (pw.consoleCounts.warning > 0) rtBadges.push('<span class="badge warn">' + pw.consoleCounts.warning + ' warn</span>');
+      if (pw.consoleCounts.error > 0)
+        rtBadges.push('<span class="badge crit">' + pw.consoleCounts.error + ' err</span>');
+      if (pw.consoleCounts.warning > 0)
+        rtBadges.push('<span class="badge warn">' + pw.consoleCounts.warning + ' warn</span>');
       if (frC > 0) rtBadges.push('<span class="badge warn">' + frC + ' netFail</span>');
+      for (const ov of overflowVps.slice(0, 2)) {
+        rtBadges.push(
+          '<span class="badge warn">' + esc(ov.id) + ' +' + ov.overflowPx + 'px X</span>'
+        );
+      }
       if (rtBadges.length === 0) {
         rtBadges.push('<span class="badge ok">clean</span>');
       }
@@ -990,8 +1804,10 @@ function renderPages() {
 
     const sdBadges = [];
     if (sd) {
-      if (sd.diagCounts.error > 0) sdBadges.push('<span class="badge crit">' + sd.diagCounts.error + ' err</span>');
-      if (sd.diagCounts.warning > 0) sdBadges.push('<span class="badge warn">' + sd.diagCounts.warning + ' warn</span>');
+      if (sd.diagCounts.error > 0)
+        sdBadges.push('<span class="badge crit">' + sd.diagCounts.error + ' err</span>');
+      if (sd.diagCounts.warning > 0)
+        sdBadges.push('<span class="badge warn">' + sd.diagCounts.warning + ' warn</span>');
       if (sdBadges.length === 0) sdBadges.push('<span class="badge ok">ok</span>');
     } else {
       sdBadges.push('<span class="badge info">n/a</span>');
@@ -1001,47 +1817,107 @@ function renderPages() {
     const isCollapsed = !forceExpand && state.collapsedNodes.has(node.norm);
     const indentPx = Math.min(node.depth, 6) * 22;
     const toggleHtml = hasChildren
-      ? '<button type="button" class="tree-toggle" data-tree-toggle="' + esc(node.norm) + '" title="' + (isCollapsed ? 'Expand' : 'Collapse') + ' ' + node.descendantCount + ' child page(s)">' + (isCollapsed ? '▸' : '▾') + '</button>'
+      ? '<button type="button" class="tree-toggle" data-tree-toggle="' +
+        esc(node.norm) +
+        '" title="' +
+        (isCollapsed ? 'Expand' : 'Collapse') +
+        ' ' +
+        node.descendantCount +
+        ' child page(s)">' +
+        (isCollapsed ? '▸' : '▾') +
+        '</button>'
       : '<span class="tree-leaf-dot">' + (node.depth > 0 ? '└' : '•') + '</span>';
 
     const subtreeBadges = hasChildren
-      ? '<span class="badge accent" data-tree-toggle="' + esc(node.norm) + '" style="cursor:pointer">' +
-          (isCollapsed ? '+' : '') + node.descendantCount + ' child' + (node.descendantCount === 1 ? '' : 'ren') +
+      ? '<span class="badge accent" data-tree-toggle="' +
+        esc(node.norm) +
+        '" style="cursor:pointer">' +
+        (isCollapsed ? '+' : '') +
+        node.descendantCount +
+        ' child' +
+        (node.descendantCount === 1 ? '' : 'ren') +
         '</span>' +
-        (isCollapsed && node.subtreeErrors > 0 ? '<span class="badge crit">' + node.subtreeErrors + ' subtree err</span>' : '') +
-        (isCollapsed && node.subtreeWarnings > 0 ? '<span class="badge warn">' + node.subtreeWarnings + ' subtree warn</span>' : '')
+        (isCollapsed && node.subtreeErrors > 0
+          ? '<span class="badge crit">' + node.subtreeErrors + ' subtree err</span>'
+          : '') +
+        (isCollapsed && node.subtreeWarnings > 0
+          ? '<span class="badge warn">' + node.subtreeWarnings + ' subtree warn</span>'
+          : '')
       : '';
 
     const iconHtml = p.icon?.primaryUrl
-      ? '<img class="page-favicon" loading="lazy" src="' + esc(p.icon.primaryUrl) + '" title="' + esc((p.icon.primaryFormat || 'ICON') + ' • ' + p.icon.okCount + '/' + p.icon.totalCount + ' icon variants OK') + '" alt="" data-hide-on-error="1" />'
+      ? '<img class="page-favicon" loading="lazy" src="' +
+        esc(p.icon.primaryUrl) +
+        '" title="' +
+        esc(
+          (p.icon.primaryFormat || 'ICON') +
+            ' • ' +
+            p.icon.okCount +
+            '/' +
+            p.icon.totalCount +
+            ' icon variants OK'
+        ) +
+        '" alt="" data-hide-on-error="1" />'
       : '<span class="page-favicon-missing" title="No icon detected">○</span>';
-    const iconWarnBadge = p.icon && p.icon.brokenCount > 0
-      ? '<span class="badge warn">' + p.icon.brokenCount + ' broken icon</span>'
-      : '';
+    const iconWarnBadge =
+      p.icon && p.icon.brokenCount > 0
+        ? '<span class="badge warn">' + p.icon.brokenCount + ' broken icon</span>'
+        : '';
 
     rows.push(
-      '<tr class="data-row' + (node.depth > 0 ? ' tree-child-row' : '') + '" data-url="' + esc(p.finalUrl) + '">' +
-        '<td>' + snapCell + '</td>' +
+      '<tr class="data-row' +
+        (node.depth > 0 ? ' tree-child-row' : '') +
+        '" data-url="' +
+        esc(p.finalUrl) +
+        '">' +
         '<td>' +
-          '<div class="tree-cell" style="padding-left:' + indentPx + 'px">' +
-            toggleHtml +
-            '<div style="min-width:0;flex:1"' + (node.depth > 0 ? ' class="tree-branch-guide"' : '') + '>' +
-              '<div class="page-title-row">' + iconHtml + '<span style="font-weight:600">' + esc(title.slice(0, 90)) + '</span></div>' +
-              '<div class="mono" style="font-size:11.5px;word-break:break-all"><a href="' + esc(p.finalUrl) + '" target="_blank" rel="noopener">' + esc(p.finalUrl) + '</a></div>' +
-              '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">' +
-                catBadge(p.siteCategory) +
-                '<span class="badge info">' + esc(p.discoveredVia) + '</span>' +
-                iconWarnBadge +
-                subtreeBadges +
-              '</div>' +
-            '</div>' +
-          '</div>' +
+        snapCell +
         '</td>' +
-        '<td>' + httpBadge(st) + (pw ? '<div class="dim" style="font-size:11px;margin-top:3px">' + pw.loadTimeMs + ' ms</div>' : '') + '</td>' +
-        '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' + rtBadges.join('') + '</div></td>' +
-        '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' + sdBadges.join('') + '</div></td>' +
-        '<td>' + healthBadge(p.health.status) + '</td>' +
-      '</tr>'
+        '<td>' +
+        '<div class="tree-cell" style="padding-left:' +
+        indentPx +
+        'px">' +
+        toggleHtml +
+        '<div style="min-width:0;flex:1"' +
+        (node.depth > 0 ? ' class="tree-branch-guide"' : '') +
+        '>' +
+        '<div class="page-title-row">' +
+        iconHtml +
+        '<span style="font-weight:600">' +
+        esc(title.slice(0, 90)) +
+        '</span></div>' +
+        '<div class="mono" style="font-size:11.5px;word-break:break-all"><a href="' +
+        esc(p.finalUrl) +
+        '" target="_blank" rel="noopener">' +
+        esc(p.finalUrl) +
+        '</a></div>' +
+        '<div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">' +
+        catBadge(p.siteCategory) +
+        '<span class="badge info">' +
+        esc(p.discoveredVia) +
+        '</span>' +
+        iconWarnBadge +
+        subtreeBadges +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</td>' +
+        '<td>' +
+        httpBadge(st) +
+        (pw
+          ? '<div class="dim" style="font-size:11px;margin-top:3px">' + pw.loadTimeMs + ' ms</div>'
+          : '') +
+        '</td>' +
+        '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
+        rtBadges.join('') +
+        '</div></td>' +
+        '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
+        sdBadges.join('') +
+        '</div></td>' +
+        '<td>' +
+        healthBadge(p.health.status) +
+        '</td>' +
+        '</tr>'
     );
 
     if (state.expandedUrl === p.finalUrl) {
@@ -1070,6 +1946,9 @@ function renderPages() {
       state.socialIdx = 0;
       state.snapIdx = 0;
       state.showDom = false;
+      state.showOverlay = false;
+      state.selectedDomIdx = -1;
+      state.domViewFilter = 'all';
       state.netFilter = 'all';
       renderPages();
     });
@@ -1098,10 +1977,28 @@ function renderPages() {
     });
   });
 
+  tbody.querySelectorAll('[data-serp-device]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.serpDevice = btn.getAttribute('data-serp-device') === 'mobile' ? 'mobile' : 'desktop';
+      renderPages();
+    });
+  });
+
   tbody.querySelectorAll('[data-snap-idx]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       state.snapIdx = Number(btn.getAttribute('data-snap-idx')) || 0;
+      state.selectedDomIdx = -1;
+      renderPages();
+    });
+  });
+
+  tbody.querySelectorAll('[data-toggle-overlay]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.showOverlay = !state.showOverlay;
+      if (state.showOverlay) state.domTab = 'elements';
       renderPages();
     });
   });
@@ -1114,6 +2011,36 @@ function renderPages() {
     });
   });
 
+  tbody.querySelectorAll('[data-dom-tab]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.domTab = btn.getAttribute('data-dom-tab') === 'raw' ? 'raw' : 'elements';
+      renderPages();
+    });
+  });
+
+  tbody.querySelectorAll('[data-dom-view]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.domViewFilter = btn.getAttribute('data-dom-view') || 'all';
+      renderPages();
+    });
+  });
+
+  tbody.querySelectorAll('[data-dom-select]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(el.getAttribute('data-dom-select'));
+      state.selectedDomIdx = state.selectedDomIdx === idx ? -1 : idx;
+      if (state.selectedDomIdx >= 0) {
+        state.showDom = true;
+        state.showOverlay = true;
+        state.domTab = 'elements';
+      }
+      renderPages();
+    });
+  });
+
   tbody.querySelectorAll('[data-copy-dom]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1122,7 +2049,9 @@ function renderPages() {
       if (entry?.text && navigator.clipboard) {
         navigator.clipboard.writeText(entry.text).then(() => {
           btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = 'Copy DOM'; }, 1400);
+          setTimeout(() => {
+            btn.textContent = 'Copy DOM';
+          }, 1400);
         });
       }
     });
@@ -1175,6 +2104,9 @@ function jumpToPage(url) {
   state.socialIdx = 0;
   state.snapIdx = 0;
   state.showDom = false;
+  state.showOverlay = false;
+  state.selectedDomIdx = -1;
+  state.domViewFilter = 'all';
   state.netFilter = 'all';
   // Ensure ancestors of the target URL are expanded
   const norm = normTreeUrl(url);
@@ -1201,33 +2133,74 @@ function renderSites() {
       const sdErr = s.sitedrSummary?.total_errors ?? 0;
       const sdWarn = s.sitedrSummary?.total_warnings ?? 0;
       return (
-        '<tr class="data-row" data-site-key="' + esc(s.key) + '">' +
-          '<td>' +
-            '<div style="font-weight:600">' + esc(s.label) + '</div>' +
-            '<div class="mono" style="font-size:11.5px"><a href="' + esc(s.seedUrl) + '" target="_blank" rel="noopener">' + esc(s.seedUrl) + '</a></div>' +
-            (s.repoSlug ? '<div class="dim" style="font-size:11px">' + esc(s.repoSlug) + '</div>' : '') +
-          '</td>' +
-          '<td>' + catBadge(s.category) + '</td>' +
-          '<td class="mono">' + s.stats.pageCount + '</td>' +
-          '<td>' +
-            '<span class="badge ok">' + s.stats.healthy + ' ok</span> ' +
-            (s.stats.warning ? '<span class="badge warn">' + s.stats.warning + ' warn</span> ' : '') +
-            (s.stats.error ? '<span class="badge crit">' + s.stats.error + ' err</span>' : '') +
-          '</td>' +
-          '<td>' +
-            '<span class="badge ' + (s.stats.consoleErrors ? 'crit' : 'ok') + '">' + s.stats.consoleErrors + ' err</span> ' +
-            '<span class="badge ' + (s.stats.consoleWarnings ? 'warn' : 'info') + '">' + s.stats.consoleWarnings + ' warn</span> ' +
-            (s.stats.pageErrors ? '<span class="badge crit">' + s.stats.pageErrors + ' pageErr</span>' : '') +
-          '</td>' +
-          '<td>' +
-            (s.crawlError
-              ? '<span class="badge crit">crawl err</span>'
-              : '<span class="badge ' + (sdErr ? 'crit' : 'ok') + '">' + sdErr + 'E</span> <span class="badge ' + (sdWarn ? 'warn' : 'info') + '">' + sdWarn + 'W</span>') +
-          '</td>' +
-          '<td style="font-size:11.5px" class="muted">' +
-            'robots: ' + (s.robotsStatus ?? 'n/a') + ' • sitemap: ' + s.sitemapUrlCount + ' • llms.txt: ' + (s.hasLlmsTxt ? 'yes' : 'no') +
-            '<div class="dim">via: ' + esc((s.discoveredFrom || []).join(', ')) + '</div>' +
-          '</td>' +
+        '<tr class="data-row" data-site-key="' +
+        esc(s.key) +
+        '">' +
+        '<td>' +
+        '<div style="font-weight:600">' +
+        esc(s.label) +
+        '</div>' +
+        '<div class="mono" style="font-size:11.5px"><a href="' +
+        esc(s.seedUrl) +
+        '" target="_blank" rel="noopener">' +
+        esc(s.seedUrl) +
+        '</a></div>' +
+        (s.repoSlug
+          ? '<div class="dim" style="font-size:11px">' + esc(s.repoSlug) + '</div>'
+          : '') +
+        '</td>' +
+        '<td>' +
+        catBadge(s.category) +
+        '</td>' +
+        '<td class="mono">' +
+        s.stats.pageCount +
+        '</td>' +
+        '<td>' +
+        '<span class="badge ok">' +
+        s.stats.healthy +
+        ' ok</span> ' +
+        (s.stats.warning ? '<span class="badge warn">' + s.stats.warning + ' warn</span> ' : '') +
+        (s.stats.error ? '<span class="badge crit">' + s.stats.error + ' err</span>' : '') +
+        '</td>' +
+        '<td>' +
+        '<span class="badge ' +
+        (s.stats.consoleErrors ? 'crit' : 'ok') +
+        '">' +
+        s.stats.consoleErrors +
+        ' err</span> ' +
+        '<span class="badge ' +
+        (s.stats.consoleWarnings ? 'warn' : 'info') +
+        '">' +
+        s.stats.consoleWarnings +
+        ' warn</span> ' +
+        (s.stats.pageErrors
+          ? '<span class="badge crit">' + s.stats.pageErrors + ' pageErr</span>'
+          : '') +
+        '</td>' +
+        '<td>' +
+        (s.crawlError
+          ? '<span class="badge crit">crawl err</span>'
+          : '<span class="badge ' +
+            (sdErr ? 'crit' : 'ok') +
+            '">' +
+            sdErr +
+            'E</span> <span class="badge ' +
+            (sdWarn ? 'warn' : 'info') +
+            '">' +
+            sdWarn +
+            'W</span>') +
+        '</td>' +
+        '<td style="font-size:11.5px" class="muted">' +
+        'robots: ' +
+        (s.robotsStatus ?? 'n/a') +
+        ' • sitemap: ' +
+        s.sitemapUrlCount +
+        ' • llms.txt: ' +
+        (s.hasLlmsTxt ? 'yes' : 'no') +
+        '<div class="dim">via: ' +
+        esc((s.discoveredFrom || []).join(', ')) +
+        '</div>' +
+        '</td>' +
         '</tr>'
       );
     })
@@ -1248,11 +2221,22 @@ function renderSites() {
   const lg = document.getElementById('linkGraphPanel');
   const edges = REPORT.siteEdges || [];
   lg.innerHTML =
-    '<h2>Discovered Cross-Site Links within *.cognotik.com (' + edges.length + ' edges)</h2>' +
+    '<h2>Discovered Cross-Site Links within *.cognotik.com (' +
+    edges.length +
+    ' edges)</h2>' +
     (edges.length
       ? '<div class="edge-chips">' +
         edges
-          .map((e) => '<span class="edge-chip">' + esc(e.from.replace('https://', '').replace(/\/$/, '')) + ' → ' + esc(e.to.replace('https://', '').replace(/\/$/, '')) + ' (' + e.count + ')</span>')
+          .map(
+            (e) =>
+              '<span class="edge-chip">' +
+              esc(e.from.replace('https://', '').replace(/\/$/, '')) +
+              ' → ' +
+              esc(e.to.replace('https://', '').replace(/\/$/, '')) +
+              ' (' +
+              e.count +
+              ')</span>'
+          )
           .join('') +
         '</div>'
       : '<div class="muted">No cross-site links recorded.</div>');
@@ -1277,7 +2261,9 @@ window.__selectSiteFromMap = selectSiteFromMap;
 
 function switchTab(tab) {
   state.tab = tab;
-  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
   document.getElementById('pagesView').style.display = tab === 'pages' ? '' : 'none';
   document.getElementById('sitesView').style.display = tab === 'sites' ? '' : 'none';
   if (tab === 'sites' && typeof window.__initThreeSiteMap === 'function') {
@@ -1349,6 +2335,13 @@ document.getElementById('statusFilter').addEventListener('change', (e) => {
   state.status = e.target.value;
   renderPages();
 });
+const vpSel = document.getElementById('viewportFilter');
+if (vpSel) {
+  vpSel.addEventListener('change', (e) => {
+    state.tableViewport = e.target.value;
+    renderPages();
+  });
+}
 
 document.addEventListener(
   'error',
@@ -1362,12 +2355,13 @@ document.addEventListener(
       if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
     }
   },
-  true,
+  true
 );
 
 initMeta();
 renderKpis();
 renderWarningsErrorsSummary();
 populateSiteSelect();
+populateViewportSelect();
 renderSites();
 renderPages();

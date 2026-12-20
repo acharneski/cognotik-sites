@@ -1,0 +1,7395 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-20T12:40:52.264Z",
+    "specPath": "docs/build-scripts.md",
+    "averageScore": 100,
+    "counts": {
+      "total": 79,
+      "compliant": 79,
+      "partial": 0,
+      "nonCompliant": 0,
+      "uninitialized": 0,
+      "parents": 7,
+      "parentsCompliant": 7,
+      "withLegacyScripts": 10,
+      "scriptPresence": {
+        "fixup.sh": 79,
+        "validate.sh": 79,
+        "deploy.sh": 79
+      }
+    },
+    "topIssues": [],
+    "groups": [
+      {
+        "group": "acharneski",
+        "total": 1,
+        "compliant": 1,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 100,
+        "averageScore": 100
+      },
+      {
+        "group": "blog.simiacryptus.com",
+        "total": 2,
+        "compliant": 2,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 197,
+        "averageScore": 99
+      },
+      {
+        "group": "essays",
+        "total": 1,
+        "compliant": 1,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 100,
+        "averageScore": 100
+      },
+      {
+        "group": "Games",
+        "total": 27,
+        "compliant": 27,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 2700,
+        "averageScore": 100
+      },
+      {
+        "group": "Math",
+        "total": 22,
+        "compliant": 22,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 2200,
+        "averageScore": 100
+      },
+      {
+        "group": "QQN",
+        "total": 6,
+        "compliant": 6,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 600,
+        "averageScore": 100
+      },
+      {
+        "group": "root",
+        "total": 1,
+        "compliant": 1,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 98,
+        "averageScore": 98
+      },
+      {
+        "group": "simiacrypt.us",
+        "total": 1,
+        "compliant": 1,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 100,
+        "averageScore": 100
+      },
+      {
+        "group": "simiacryptus.github",
+        "total": 1,
+        "compliant": 1,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 100,
+        "averageScore": 100
+      },
+      {
+        "group": "Tools",
+        "total": 17,
+        "compliant": 17,
+        "partial": 0,
+        "nonCompliant": 0,
+        "scoreSum": 1700,
+        "averageScore": 100
+      }
+    ]
+  },
+  "results": [
+    {
+      "path": ".",
+      "group": "root",
+      "depth": 0,
+      "parent": null,
+      "childCount": 13,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 98,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "crawl",
+          "crawl:render",
+          "status",
+          "sync-ring",
+          "build",
+          "build:parallel",
+          "build:games",
+          "build:math",
+          "build:tools",
+          "build:essays",
+          "validate",
+          "validate:full",
+          "validate:games",
+          "validate:math",
+          "validate:tools",
+          "validate:essays",
+          "deploy",
+          "deploy:dry",
+          "deploy:games",
+          "deploy:math",
+          "deploy:tools",
+          "deploy:essays",
+          "audit",
+          "audit:list",
+          "audit:offline",
+          "audit:build-scripts",
+          "audit:build-scripts:parents",
+          "audit:build-scripts:plan"
+        ]
+      },
+      "legacyScripts": [
+        "scripts/deploy-all.sh",
+        "scripts/build-all.sh",
+        "scripts/validate-all.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": false
+          },
+          "errors": [],
+          "warnings": [
+            "validate.sh does not explicitly run tests with coverage"
+          ],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 1,
+      "errors": [],
+      "warnings": [
+        "validate.sh does not explicitly run tests with coverage"
+      ]
+    },
+    {
+      "path": "acharneski",
+      "group": "acharneski",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [],
+        "buildFiles": [],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "blog.simiacryptus.com",
+      "group": "blog.simiacryptus.com",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 1,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "hugo"
+        ],
+        "buildFiles": [
+          "config.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "blog.simiacryptus.com/themes/mainroad",
+      "group": "blog.simiacryptus.com",
+      "depth": 2,
+      "parent": "blog.simiacryptus.com",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 97,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "lint:css",
+          "lint:js",
+          "lint",
+          "fix:prefixes",
+          "fix:css",
+          "fix:js",
+          "fix",
+          "test"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": false
+          },
+          "errors": [],
+          "warnings": [
+            "validate.sh does not explicitly run tests with coverage"
+          ],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 1,
+      "errors": [],
+      "warnings": [
+        "validate.sh does not explicitly run tests with coverage"
+      ]
+    },
+    {
+      "path": "essays",
+      "group": "essays",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "manifest:build",
+          "manifest:build:check",
+          "seo:assets",
+          "seo:pages",
+          "seo:feed",
+          "sitemap",
+          "build",
+          "serve",
+          "deploy"
+        ]
+      },
+      "legacyScripts": [
+        "scripts/deploy.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games",
+      "group": "Games",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 26,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "typecheck",
+          "typecheck:watch",
+          "manifest:split",
+          "manifest:split:dry",
+          "manifest:split:check",
+          "manifest:build",
+          "manifest:build:check",
+          "manifest:sync",
+          "manifest:sync:dry",
+          "manifest:sync:check",
+          "media-index",
+          "seo:apply",
+          "seo:apply:dry",
+          "seo:check",
+          "seo:strip",
+          "game-bar:apply",
+          "game-bar:apply:dry",
+          "game-bar:check",
+          "game-bar:strip",
+          "standards:check",
+          "standards:check:strict",
+          "standards:report",
+          "dx:check",
+          "dx:check:strict",
+          "games:check",
+          "games:check:full",
+          "games:fix",
+          "split:list",
+          "split:dry",
+          "split",
+          "test",
+          "test:e2e",
+          "serve",
+          "sitemap",
+          "og-image",
+          "pwa:icons",
+          "assets",
+          "lint",
+          "lint:fix",
+          "lint:css",
+          "lint:css:fix",
+          "lint:html",
+          "lint:md",
+          "lint:md:fix",
+          "lint:all",
+          "lint:all:fix",
+          "format",
+          "format:check",
+          "validate",
+          "prebuild",
+          "build",
+          "demo-kit:build",
+          "demo-kit:test",
+          "build:seo",
+          "build:seo:prod"
+        ]
+      },
+      "legacyScripts": [
+        "scripts/deploy.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/0x800",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "themes",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/3d-checkers",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "themes",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/angry-cannons",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "levels:check",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/aol",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:patterns",
+          "test:rules",
+          "test:neighborhoods",
+          "test:exotic",
+          "test:simulation",
+          "test:sim-engine",
+          "test:wrap",
+          "test:grid",
+          "test:topology",
+          "test:parsers",
+          "test:infer",
+          "test:all",
+          "gen:version",
+          "prebuild",
+          "prestart",
+          "preserve",
+          "import:lifewiki",
+          "sitemap",
+          "og-image",
+          "assets",
+          "build:play",
+          "build:play:init",
+          "build:play:build",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:json",
+          "format:check",
+          "validate",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/arithmatic-dynamics",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "solve:theme",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "typecheck",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/bridges",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "themes",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/chromatic-balls",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/chromatic-breakout",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/chromatic-dash",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/chromatic-invaders",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/chromatic-tetris",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/gemdoku",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/iso-match",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/marching-orders",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "levels",
+          "levels:check",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/mineminer",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/number-crush",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "build:vite",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/spacelike-knots",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/squirrely",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check:audio",
+          "headless",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/stereo-arcade",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/tic-tac-mole",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "test:e2e:headed",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "solve:paths",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/tomb-crawler",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/troggle",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/vocal_parkour",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/wheres-wordy",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check:audio",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/wordsearch",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "check:audio",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Games/games/xmas-cookies",
+      "group": "Games",
+      "depth": 2,
+      "parent": "Games",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "setup",
+          "serve",
+          "dev",
+          "start",
+          "build",
+          "preview",
+          "test",
+          "test:coverage",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "solve:theme",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math",
+      "group": "Math",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 21,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "il:cli",
+          "il:research",
+          "manifest:strip-pitch",
+          "typecheck",
+          "typecheck:watch",
+          "manifest:split",
+          "manifest:split:dry",
+          "manifest:split:check",
+          "manifest:build",
+          "manifest:build:check",
+          "manifest:sync",
+          "manifest:sync:dry",
+          "manifest:sync:check",
+          "seo:apply",
+          "seo:apply:dry",
+          "seo:check",
+          "seo:strip",
+          "split:list",
+          "split:dry",
+          "split",
+          "test",
+          "serve",
+          "sitemap",
+          "og-image",
+          "pwa:icons",
+          "assets",
+          "lint",
+          "lint:fix",
+          "lint:css",
+          "lint:css:fix",
+          "lint:html",
+          "lint:md",
+          "lint:md:fix",
+          "lint:all",
+          "lint:all:fix",
+          "format",
+          "format:check",
+          "validate",
+          "prebuild",
+          "build",
+          "build:seo",
+          "build:seo:prod"
+        ]
+      },
+      "legacyScripts": [
+        "scripts/deploy.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/NAM",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/nam-calculator",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/optimization-mechanics",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/PI_RCC",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/primegen",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/QQN-Visuals",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/RCC",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/essays/TEL",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/dihedral",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/geometric-entropy",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/gravitic-portals",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "test",
+          "serve",
+          "tabulate",
+          "scenario",
+          "solve:theme"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/gravity",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "test",
+          "serve"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/irrational_lattice",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/layered_ca",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/magnet-lattice",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "pnpm",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "index.html"
+        ],
+        "npmScripts": [
+          "test",
+          "cli",
+          "cli:verify",
+          "agenda",
+          "serve",
+          "start",
+          "lint",
+          "format",
+          "format:check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/mesh",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/number-circuits",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/penrose-demo",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/pentagon",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/pid-ca",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "static-web"
+        ],
+        "buildFiles": [
+          "index.html"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Math/experiments/slingshot-field",
+      "group": "Math",
+      "depth": 2,
+      "parent": "Math",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "test",
+          "cli",
+          "research",
+          "serve"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-jax",
+      "group": "QQN",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "python"
+        ],
+        "buildFiles": [
+          "pyproject.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [
+        "build.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-llm",
+      "group": "QQN",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 1,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "python"
+        ],
+        "buildFiles": [
+          "package.json",
+          "pyproject.toml"
+        ],
+        "npmScripts": [
+          "aws:launch",
+          "aws:serve",
+          "aws:status",
+          "aws:tail",
+          "aws:logs",
+          "aws:pull",
+          "aws:terminate",
+          "aws:cost",
+          "data:pokemon-pirate",
+          "chat",
+          "report"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-llm/qqn-jax",
+      "group": "QQN",
+      "depth": 2,
+      "parent": "QQN/qqn-llm",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "python"
+        ],
+        "buildFiles": [
+          "pyproject.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [
+        "build.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-optimizer",
+      "group": "QQN",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-tf",
+      "group": "QQN",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "python"
+        ],
+        "buildFiles": [
+          "pyproject.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [
+        "build.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "QQN/qqn-torch",
+      "group": "QQN",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "python"
+        ],
+        "buildFiles": [
+          "pyproject.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [
+        "build.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "simiacrypt.us",
+      "group": "simiacrypt.us",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "build",
+          "dev",
+          "deploy"
+        ]
+      },
+      "legacyScripts": [
+        "scripts/deploy.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "simiacryptus.github",
+      "group": "simiacryptus.github",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [],
+        "buildFiles": [],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools",
+      "group": "Tools",
+      "depth": 1,
+      "parent": ".",
+      "childCount": 12,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "typecheck",
+          "typecheck:watch",
+          "manifest:split",
+          "manifest:split:dry",
+          "manifest:split:check",
+          "manifest:build",
+          "manifest:build:check",
+          "manifest:sync",
+          "manifest:sync:dry",
+          "manifest:sync:check",
+          "seo:apply",
+          "seo:apply:dry",
+          "seo:check",
+          "seo:strip",
+          "split:list",
+          "split:dry",
+          "split",
+          "test",
+          "serve",
+          "sitemap",
+          "og-image",
+          "pwa:icons",
+          "assets",
+          "lint",
+          "lint:fix",
+          "lint:css",
+          "lint:css:fix",
+          "lint:html",
+          "lint:md",
+          "lint:md:fix",
+          "lint:all",
+          "lint:all:fix",
+          "format",
+          "format:check",
+          "validate",
+          "prebuild",
+          "build",
+          "demo-kit:build",
+          "demo-kit:test",
+          "build:seo",
+          "build:seo:prod",
+          "theme:solve",
+          "theme:check"
+        ]
+      },
+      "legacyScripts": [
+        "deploy-all.sh",
+        "scripts/deploy.sh"
+      ],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/DataCalculator",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "clean",
+          "build",
+          "build:cli",
+          "build:site",
+          "preview",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "test",
+          "pretest",
+          "dev",
+          "test:watch",
+          "coverage",
+          "precoverage",
+          "check",
+          "fix",
+          "prepublishOnly"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/entropy-codec",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/git-tools",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 4,
+      "isParent": true,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [],
+        "buildFiles": [],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": true,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/git-tools/git-fs-watcher",
+      "group": "Tools",
+      "depth": 3,
+      "parent": "Tools/tools/git-tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/git-tools/git-untangle",
+      "group": "Tools",
+      "depth": 3,
+      "parent": "Tools/tools/git-tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/git-tools/gitscope",
+      "group": "Tools",
+      "depth": 3,
+      "parent": "Tools/tools/git-tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "rust",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "Cargo.toml",
+          "index.html"
+        ],
+        "npmScripts": [
+          "dev",
+          "dev:server",
+          "build",
+          "build:server",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "test",
+          "test:coverage",
+          "test:e2e",
+          "theme:solve"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/git-tools/pgit",
+      "group": "Tools",
+      "depth": 3,
+      "parent": "Tools/tools/git-tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/img-pgp",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "rust"
+        ],
+        "buildFiles": [
+          "Cargo.toml"
+        ],
+        "npmScripts": []
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/interview",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "dev",
+          "preview",
+          "build",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "lint:css",
+          "lint:css:fix",
+          "lint:html",
+          "lint:md",
+          "lint:all",
+          "format",
+          "format:check",
+          "test",
+          "test:coverage",
+          "theme:solve",
+          "theme:check",
+          "icons",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/Markdown2",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "build",
+          "test",
+          "typecheck",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/password-entropy",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "index.html"
+        ],
+        "npmScripts": [
+          "dev",
+          "preview",
+          "build",
+          "build:app",
+          "build:lib",
+          "build:cli",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "lint:css",
+          "lint:css:fix",
+          "lint:html",
+          "lint:md",
+          "lint:all",
+          "format",
+          "format:check",
+          "test",
+          "test:watch",
+          "test:coverage",
+          "theme:solve",
+          "theme:check",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/point-cad",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "build",
+          "build:cli",
+          "build:theme",
+          "build:docs",
+          "theme:check",
+          "test",
+          "test:fast",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/Rotor",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "build",
+          "build:debug",
+          "dev",
+          "cli",
+          "test",
+          "check",
+          "serve",
+          "theme:solve"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/RTS",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node"
+        ],
+        "buildFiles": [
+          "package.json"
+        ],
+        "npmScripts": [
+          "dev",
+          "dev:node",
+          "dev:web",
+          "build",
+          "build:cli",
+          "build:web",
+          "build:catalog",
+          "deploy",
+          "build:packages",
+          "sync:r",
+          "theme:solve",
+          "test",
+          "typecheck",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/site-doctor",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "rust",
+          "static-web"
+        ],
+        "buildFiles": [
+          "package.json",
+          "Cargo.toml",
+          "index.html"
+        ],
+        "npmScripts": [
+          "dev",
+          "dev:server",
+          "build",
+          "build:server",
+          "typecheck",
+          "test",
+          "check"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "path": "Tools/tools/tartlet",
+      "group": "Tools",
+      "depth": 2,
+      "parent": "Tools",
+      "childCount": 0,
+      "isParent": false,
+      "initialized": true,
+      "status": "compliant",
+      "score": 100,
+      "buildSystem": {
+        "ecosystems": [
+          "node",
+          "pnpm"
+        ],
+        "buildFiles": [
+          "package.json",
+          "pnpm-lock.yaml"
+        ],
+        "npmScripts": [
+          "build",
+          "typecheck",
+          "lint",
+          "lint:fix",
+          "format",
+          "format:check",
+          "test",
+          "test:watch",
+          "coverage",
+          "check",
+          "fix",
+          "e2e",
+          "cleanroom:log",
+          "albums:split",
+          "corpus:prompts",
+          "prepublishOnly"
+        ]
+      },
+      "legacyScripts": [],
+      "scripts": {
+        "fixup.sh": {
+          "name": "fixup.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "hasFixIntent": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "validate.sh": {
+          "name": "validate.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "nonMutating": true,
+            "hasValidateIntent": true,
+            "checksCoverage": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        },
+        "deploy.sh": {
+          "name": "deploy.sh",
+          "exists": true,
+          "executable": true,
+          "hasShebang": true,
+          "strictMode": true,
+          "cwdSafe": true,
+          "delegatesToBuild": true,
+          "supportsNoRecurse": true,
+          "recursesToChildren": false,
+          "checks": {
+            "runsFixup": true,
+            "hasBuildStep": true,
+            "awsPagerSafe": true
+          },
+          "errors": [],
+          "warnings": [],
+          "infos": []
+        }
+      },
+      "errorCount": 0,
+      "warningCount": 0,
+      "errors": [],
+      "warnings": []
+    }
+  ]
+}

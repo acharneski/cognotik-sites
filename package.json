@@ -29,7 +29,10 @@
     "deploy:essays": "node scripts/sites-cli.mjs deploy essays",
     "audit": "node scripts/audit-modules.mjs",
     "audit:list": "node scripts/audit-modules.mjs --list-only",
-    "audit:offline": "node scripts/audit-modules.mjs --offline"
+    "audit:offline": "node scripts/audit-modules.mjs --offline",
+    "audit:build-scripts": "node scripts/audit-build-scripts.mjs",
+    "audit:build-scripts:parents": "node scripts/audit-build-scripts.mjs --parents-only",
+    "audit:build-scripts:plan": "node scripts/distill-build-scripts-audit.mjs"
   },
   "engines": {
     "node": ">=20.11.0"

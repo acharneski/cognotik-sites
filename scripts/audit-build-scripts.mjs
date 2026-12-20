@@ -430,6 +430,36 @@ function auditScript(absPath, scriptName, { isParent, buildSystem }) {
     if (!result.recursesToChildren) {
       result.errors.push(`Parent ${scriptName} does not appear to recurse to child repositories`);
     }
+
+    // Fail-at-end with file-stored failed logs, success log cleanup, and tail job summary
+    const tracksFailuresForEnd =
+      /\b(FAILURES|FAILED_INDICES|FAILED_TARGETS|FAILED_CHILDREN|FAILED_JOBS)\b/.test(active) &&
+      /\b(FAILED_LOG|LOG_DIR)\b/.test(active);
+    result.checks.failsAtEndWithLogs = tracksFailuresForEnd;
+    if (!tracksFailuresForEnd) {
+      result.errors.push(
+        `Parent ${scriptName} does not defer failure to end with file-stored failed logs`
+      );
+    }
+
+    const cleansSuccessLogs =
+      /\brm\s+(-[a-zA-Z]*\s+)?["']?\$\{?[A-Za-z_][A-Za-z0-9_]*log/i.test(active) ||
+      /\bKEEP_LOGS\b/.test(active);
+    result.checks.cleansSuccessLogs = cleansSuccessLogs;
+    if (!cleansSuccessLogs) {
+      result.errors.push(
+        `Parent ${scriptName} does not clean up success logs by default`
+      );
+    }
+
+    const summarizesWithTail =
+      /\btail\s+-n\b/.test(active) && /Summary/i.test(active);
+    result.checks.summarizesWithTail = summarizesWithTail;
+    if (!summarizesWithTail) {
+      result.errors.push(
+        `Parent ${scriptName} does not print a tail-summarized job status summary at the end`
+      );
+    }
   } else if (!result.supportsNoRecurse) {
     result.infos.push(`Leaf ${scriptName} does not accept --no-recurse as a no-op`);
   }
@@ -532,6 +562,9 @@ function computeScore(scripts, isParent) {
     if (isParent) {
       items.push({ weight: 5, ok: s.supportsNoRecurse });
       items.push({ weight: 5, ok: s.recursesToChildren });
+      items.push({ weight: 4, ok: Boolean(s.checks.failsAtEndWithLogs) });
+      items.push({ weight: 3, ok: Boolean(s.checks.cleansSuccessLogs) });
+      items.push({ weight: 3, ok: Boolean(s.checks.summarizesWithTail) });
     }
 
     if (name === 'validate.sh') {

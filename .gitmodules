@@ -10,9 +10,6 @@
 [submodule "simiacrypt.us"]
 	path = simiacrypt.us
 	url = https://github.com/SimiaCryptus/simiacrypt.us.git
-[submodule "blog.simiacryptus.com"]
-	path = blog.simiacryptus.com
-	url = https://github.com/SimiaCryptus/blog.simiacryptus.com.git
 [submodule "simiacryptus.github"]
 	path = simiacryptus.github
 	url = https://github.com/SimiaCryptus/.github.git

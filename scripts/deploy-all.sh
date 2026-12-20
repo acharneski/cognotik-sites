@@ -189,7 +189,7 @@ run_target() {
     set +e
     (
       cd "$script_dir"
-      bash "./${script_name}"
+      bash -c "./${script_name} --no-recurse"
     ) 2>&1 | tee "$log_file"
     rc=${PIPESTATUS[0]}
     set -e

@@ -48,6 +48,12 @@ done
 
 run_self() {
   ./fixup.sh --no-recurse
+
+  if [[ "$RECURSE" -eq 1 ]]; then
+    echo "Submodule deploys already ran; skipping redundant sites-cli deploy (pass --no-recurse to run root sites-cli deploy directly)."
+    return 0
+  fi
+
   npm run build
 
   if [[ "$DRY_RUN" -eq 1 ]]; then

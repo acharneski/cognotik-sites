@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-22T22:34:36.800Z",
+    "durationMs": 371,
+    "sitedrBin": "/home/andrew/code/cognotik-sites/Tools/tools/site-doctor/target/release/sitedr",
+    "playwrightEnabled": true,
+    "sidecarDetails": true,
+    "maxPagesPerSite": 120,
+    "maxDepth": 4,
+    "filter": null
+  },
+  "summary": {
+    "totalSites": 0,
+    "byCategory": {
+      "webring": 0,
+      "cognotikLinked": 0,
+      "githubPages": 0
+    },
+    "totalPages": 0,
+    "healthyPages": 0,
+    "warningPages": 0,
+    "errorPages": 0,
+    "httpErrorPages": 0,
+    "snapshotsCaptured": 0,
+    "pagesWithConsoleErrors": 0,
+    "pagesWithConsoleWarnings": 0,
+    "pagesWithPageErrors": 0,
+    "totalConsoleErrors": 0,
+    "totalConsoleWarnings": 0,
+    "totalPageErrors": 0,
+    "totalFailedRequests": 0,
+    "totalSitedrErrors": 0,
+    "totalSitedrWarnings": 0,
+    "totalAssets": 0
+  },
+  "sites": [],
+  "siteEdges": [],
+  "pageEdges": [],
+  "pages": []
+}

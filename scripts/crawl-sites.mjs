@@ -854,7 +854,7 @@ async function inspectWithPlaywright(browser, url, { siteSlug, snapshotsDir, rep
       // ignore
     }
   } finally {
-    await context.close().catch(() => {});
+    await context.close().catch(() => { });
   }
 
   const cleanAssets = networkAssets
@@ -960,13 +960,13 @@ function summarizeSitedrPage(p) {
     descriptionTruncated: Boolean(card.description_truncated),
     imageProbe: card.image_probe
       ? {
-          status: card.image_probe.status,
-          contentType: card.image_probe.content_type || null,
-          byteSize: card.image_probe.byte_size ?? null,
-          width: card.image_probe.width ?? null,
-          height: card.image_probe.height ?? null,
-          error: card.image_probe.error || null,
-        }
+        status: card.image_probe.status,
+        contentType: card.image_probe.content_type || null,
+        byteSize: card.image_probe.byte_size ?? null,
+        width: card.image_probe.width ?? null,
+        height: card.image_probe.height ?? null,
+        error: card.image_probe.error || null,
+      }
       : null,
     warnings: card.warnings || [],
   }));
@@ -1244,27 +1244,27 @@ function printConsoleSummary(report) {
   console.log(`\n${c.bold}Site Map Crawl Summary${c.reset}`);
   console.log(
     `  Sites: ${c.bold}${s.totalSites}${c.reset} ` +
-      `(Webring: ${s.byCategory.webring}, Discovered *.cognotik.com: ${s.byCategory.cognotikLinked}, GitHub Pages: ${s.byCategory.githubPages})`
+    `(Webring: ${s.byCategory.webring}, Discovered *.cognotik.com: ${s.byCategory.cognotikLinked}, GitHub Pages: ${s.byCategory.githubPages})`
   );
   console.log(
     `  Pages: ${c.bold}${s.totalPages}${c.reset}  ` +
-      `${c.green}Healthy: ${s.healthyPages}${c.reset}  ` +
-      `${c.yellow}Warning: ${s.warningPages}${c.reset}  ` +
-      `${c.red}Error: ${s.errorPages}${c.reset}  ` +
-      `Snapshots: ${s.snapshotsCaptured}`
+    `${c.green}Healthy: ${s.healthyPages}${c.reset}  ` +
+    `${c.yellow}Warning: ${s.warningPages}${c.reset}  ` +
+    `${c.red}Error: ${s.errorPages}${c.reset}  ` +
+    `Snapshots: ${s.snapshotsCaptured}`
   );
   console.log(
     `  Playwright Runtime: ` +
-      `${c.red}Console Errors: ${s.totalConsoleErrors} (${s.pagesWithConsoleErrors} pages)${c.reset}  ` +
-      `${c.red}Page Errors: ${s.totalPageErrors} (${s.pagesWithPageErrors} pages)${c.reset}  ` +
-      `${c.yellow}Console Warnings: ${s.totalConsoleWarnings} (${s.pagesWithConsoleWarnings} pages)${c.reset}  ` +
-      `Failed Reqs: ${s.totalFailedRequests}`
+    `${c.red}Console Errors: ${s.totalConsoleErrors} (${s.pagesWithConsoleErrors} pages)${c.reset}  ` +
+    `${c.red}Page Errors: ${s.totalPageErrors} (${s.pagesWithPageErrors} pages)${c.reset}  ` +
+    `${c.yellow}Console Warnings: ${s.totalConsoleWarnings} (${s.pagesWithConsoleWarnings} pages)${c.reset}  ` +
+    `Failed Reqs: ${s.totalFailedRequests}`
   );
   console.log(
     `  Site Doctor: ` +
-      `${c.red}Errors: ${s.totalSitedrErrors}${c.reset}  ` +
-      `${c.yellow}Warnings: ${s.totalSitedrWarnings}${c.reset}  ` +
-      `HTTP >=400/Err Pages: ${s.httpErrorPages}`
+    `${c.red}Errors: ${s.totalSitedrErrors}${c.reset}  ` +
+    `${c.yellow}Warnings: ${s.totalSitedrWarnings}${c.reset}  ` +
+    `HTTP >=400/Err Pages: ${s.httpErrorPages}`
   );
 
   // List pages with runtime console errors / page errors / HTTP errors
@@ -1345,7 +1345,7 @@ async function main() {
 
   console.log(
     `${c.cyan}▸${c.reset} Starting Site Doctor crawl with ${c.bold}${seedSites.length}${c.reset} seed site(s) ` +
-      `(Playwright: ${opts.usePlaywright ? 'enabled' : 'disabled'}, max-pages/site: ${opts.maxPages})`
+    `(Playwright: ${opts.usePlaywright ? 'enabled' : 'disabled'}, max-pages/site: ${opts.maxPages})`
   );
 
   let browser = null;
@@ -1732,13 +1732,13 @@ async function main() {
               : `${c.red}ERR${c.reset}`;
         console.log(
           `  ${badge} ${site.seedUrl}: ${sitePages.length} page(s) ` +
-            `(console err=${siteConsoleErr}, warn=${siteConsoleWarn}, pageErr=${sitePageErr})`
+          `(console err=${siteConsoleErr}, warn=${siteConsoleWarn}, pageErr=${sitePageErr})`
         );
       }
     }
   } finally {
     if (browser) {
-      await browser.close().catch(() => {});
+      await browser.close().catch(() => { });
     }
   }
 
@@ -1834,25 +1834,25 @@ async function main() {
       health: p.health,
       playwright: p.playwright
         ? {
-            loaded: p.playwright.loaded,
-            loadError: p.playwright.loadError,
-            loadTimeMs: p.playwright.loadTimeMs,
-            renderedTitle: p.playwright.renderedTitle,
-            snapshotPath: p.playwright.snapshotPath,
-            consoleCounts: p.playwright.consoleCounts,
-            pageErrorCount: p.playwright.pageErrors.length,
-            failedRequestCount: p.playwright.failedRequests.length,
-            httpErrorCount: p.playwright.httpErrors.length,
-            networkSummary: p.playwright.networkSummary,
-          }
+          loaded: p.playwright.loaded,
+          loadError: p.playwright.loadError,
+          loadTimeMs: p.playwright.loadTimeMs,
+          renderedTitle: p.playwright.renderedTitle,
+          snapshotPath: p.playwright.snapshotPath,
+          consoleCounts: p.playwright.consoleCounts,
+          pageErrorCount: p.playwright.pageErrors.length,
+          failedRequestCount: p.playwright.failedRequests.length,
+          httpErrorCount: p.playwright.httpErrors.length,
+          networkSummary: p.playwright.networkSummary,
+        }
         : null,
       sitedr: p.sitedr
         ? {
-            status: p.sitedr.status,
-            title: p.sitedr.title,
-            canonical: p.sitedr.canonical,
-            diagCounts: p.sitedr.diagCounts,
-          }
+          status: p.sitedr.status,
+          title: p.sitedr.title,
+          canonical: p.sitedr.canonical,
+          diagCounts: p.sitedr.diagCounts,
+        }
         : null,
       links: {
         incomingCount: p.links?.incomingCount || 0,

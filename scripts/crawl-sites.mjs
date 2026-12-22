@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { SITES, UBERREPO_ROOT } from './sites.mjs';
 import { renderCrawlHtmlReport } from './crawl-report-html.mjs';
 import { createIconProber } from '../Tools/tools/site-doctor/worker/icon-probe.mjs';
+import { collapseGithubPagesSites } from '../Tools/tools/site-doctor/worker/site-grouping.mjs';
 
 const iconProber = createIconProber();
 
@@ -1308,7 +1309,7 @@ async function main() {
   // Re-render mode from existing JSON
   if (opts.fromJson) {
     const raw = fs.readFileSync(opts.fromJson, 'utf8');
-    const report = JSON.parse(raw);
+    const report = collapseGithubPagesSites(JSON.parse(raw));
     const html = renderCrawlHtmlReport(report);
     fs.mkdirSync(path.dirname(opts.output), { recursive: true });
     fs.writeFileSync(opts.output, html, 'utf8');
@@ -1862,7 +1863,7 @@ async function main() {
     };
   });
 
-  const report = {
+  const rawReport = {
     meta: {
       generatedAt: new Date().toISOString(),
       durationMs: Date.now() - startedAt,
@@ -1879,6 +1880,8 @@ async function main() {
     pageEdges,
     pages: compactPages,
   };
+
+  const report = collapseGithubPagesSites(rawReport);
 
   fs.mkdirSync(path.dirname(opts.json), { recursive: true });
   fs.writeFileSync(opts.json, JSON.stringify(report, null, 2), 'utf8');

@@ -697,7 +697,7 @@ function renderDetailRow(p) {
 
   const snapImgHtml = snapPath
     ? '<div class="snap-stage">' +
-      '<img class="detail-snap" src="' +
+      '<img class="detail-snap" loading="lazy" decoding="async" src="' +
       esc(snapPath) +
       '" data-lightbox="' +
       esc(snapPath) +
@@ -773,7 +773,7 @@ function renderDetailRow(p) {
               '" data-snap-idx="' +
               idx +
               '">' +
-              '<img class="vp-card-thumb" loading="lazy" src="' +
+              '<img class="vp-card-thumb" loading="lazy" decoding="async" src="' +
               esc(s.imagePath) +
               '" alt="' +
               esc(s.label || s.id) +
@@ -1028,7 +1028,7 @@ function renderDetailRow(p) {
           .map((ic) => {
             const dimText = ic.width && ic.height ? ic.width + '×' + ic.height : ic.sizes || 'n/a';
             const preview = ic.ok
-              ? '<img class="icon-preview-img" src="' +
+              ? '<img class="icon-preview-img" loading="lazy" decoding="async" src="' +
                 esc(ic.url) +
                 '" data-lightbox="' +
                 esc(ic.url) +
@@ -1220,7 +1220,7 @@ function renderDetailRow(p) {
     if (googleCard) {
       const favUrl = iconSummary?.primaryUrl || null;
       const favHtml = favUrl
-        ? '<img src="' + esc(favUrl) + '" alt="" data-hide-on-error="1" />'
+        ? '<img loading="lazy" decoding="async" src="' + esc(favUrl) + '" alt="" data-hide-on-error="1" />'
         : '🌐';
       const titleLen = (googleCard.title || '').length;
       const descLen = (googleCard.description || '').length;
@@ -1230,7 +1230,7 @@ function renderDetailRow(p) {
         .join('');
       const serpThumbHtml =
         isMobileSerp && googleCard.imageUrl
-          ? '<img class="serp-thumb" src="' +
+          ? '<img class="serp-thumb" loading="lazy" decoding="async" src="' +
             esc(googleCard.imageUrl) +
             '" data-lightbox="' +
             esc(googleCard.imageUrl) +
@@ -1343,7 +1343,7 @@ function renderDetailRow(p) {
           : '';
         const imgSection = card.imageUrl
           ? '<div class="social-card-img-wrap">' +
-            '<img class="social-card-img" src="' +
+            '<img class="social-card-img" loading="lazy" decoding="async" src="' +
             esc(card.imageUrl) +
             '" data-lightbox="' +
             esc(card.imageUrl) +
@@ -1766,7 +1766,7 @@ function renderPages() {
           ? '<span class="thumb-pill">' + snaps.length + ' sizes</span>'
           : '';
     const snapCell = rowThumbPath
-      ? '<div class="thumb-wrap"><img class="thumb" loading="lazy" src="' +
+      ? '<div class="thumb-wrap"><img class="thumb" loading="lazy" decoding="async" src="' +
         esc(rowThumbPath) +
         '" data-lightbox="' +
         esc(rowThumbPath) +
@@ -1846,7 +1846,7 @@ function renderPages() {
       : '';
 
     const iconHtml = p.icon?.primaryUrl
-      ? '<img class="page-favicon" loading="lazy" src="' +
+      ? '<img class="page-favicon" loading="lazy" decoding="async" src="' +
         esc(p.icon.primaryUrl) +
         '" title="' +
         esc(
@@ -2147,7 +2147,17 @@ function renderSites() {
         '</a></div>' +
         (s.repoSlug
           ? '<div class="dim" style="font-size:11px">' + esc(s.repoSlug) + '</div>'
-          : '') +
+          : Array.isArray(s.repoSlugs) && s.repoSlugs.length > 0
+            ? '<div class="dim" style="font-size:11px">' +
+              esc(
+                s.repoSlugs.length + ' GitHub Pages repo' + (s.repoSlugs.length === 1 ? '' : 's')
+              ) +
+              '</div>'
+            : Array.isArray(s.seedUrls) && s.seedUrls.length > 1
+              ? '<div class="dim" style="font-size:11px">' +
+                esc(s.seedUrls.length + ' project paths') +
+                '</div>'
+              : '') +
         '</td>' +
         '<td>' +
         catBadge(s.category) +

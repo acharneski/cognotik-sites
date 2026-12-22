@@ -141,10 +141,18 @@ function buildGraphData(includeModuleParents) {
       essays: idxByKey.get('https://essays.cognotik.com/'),
     };
     sites.forEach((s, i) => {
-      if (s.category === 'github-pages' && s.modulePath) {
-        const top = s.modulePath.split('/')[0];
-        if (hubByPrefix[top] !== undefined) {
-          addEdge(i, hubByPrefix[top], 1, 'module');
+      if (s.category === 'github-pages') {
+        const paths =
+          Array.isArray(s.modulePaths) && s.modulePaths.length > 0
+            ? s.modulePaths
+            : s.modulePath
+              ? [s.modulePath]
+              : [];
+        for (const mp of paths) {
+          const top = mp.split('/')[0];
+          if (hubByPrefix[top] !== undefined) {
+            addEdge(i, hubByPrefix[top], 1, 'module');
+          }
         }
       }
     });

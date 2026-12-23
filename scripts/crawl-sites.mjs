@@ -66,6 +66,35 @@ const NON_HTML_EXT_RE =
   /\.(?:md|markdown|mdx|rst|tex|bib|log|yaml|yml|toml|png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff|pdf|zip|gz|tar|tgz|7z|rar|mp3|wav|ogg|flac|mp4|webm|mov|avi|mkv|srt|vtt|woff2?|ttf|otf|eot|css|js|mjs|cjs|map|json|xml|rss|atom|txt|csv|tsv|wasm|bin|exe|dmg|apk|deb|rpm|webmanifest|tartlet|tcad|ecdc|ecar|bpe|stl|obj|glb|gltf|py|rs|ts|tsx|jsx|sh|sql)$/i;
 const NON_HTML_BASENAME_RE = /\/(?:LICENSE|COPYING|NOTICE|AUTHORS|CHANGELOG|README|Makefile|Dockerfile)$/i;
 
+/**
+ * Domains excluded from active crawling (sitedr + Playwright).
+ * Linked pages on these domains are still recorded as stub entries with full
+ * incoming-link backreferences so dead/defunct links can be traced and removed.
+ * Entries are exact lowercase hostnames (e.g. 'cognotik.com' matches ONLY the
+ * bare domain, not '*.cognotik.com'), or '*.example.com' for wildcard suffixes.
+ */
+const DEFAULT_BLACKLISTED_DOMAINS = [
+  'cognotik.com',
+];
+
+function normalizeBlacklistEntry(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '');
+}
+
+function isBlacklistedHost(hostname, blacklist) {
+  if (!hostname || !blacklist || blacklist.size === 0) return false;
+  const h = hostname.toLowerCase();
+  if (blacklist.has(h)) return true;
+  for (const pat of blacklist) {
+    if (pat.startsWith('*.') && h.endsWith(pat.slice(1))) return true;
+  }
+  return false;
+}
+
 function printHelp() {
   console.log(`
 ${c.bold}Cognotik Site Doctor + Playwright Webring Crawler${c.reset}
@@ -88,6 +117,8 @@ Options:
   --pw-concurrency <n>        Concurrent Playwright page loads (default: 4)
   --pw-timeout <ms>           Playwright navigation timeout in ms (default: 20000)
   --filter <text>             Only crawl sites whose URL, host, or label matches <text>
+  --blacklist <domains>       Comma-separated domain(s) to skip crawling (repeatable; adds to default: ${DEFAULT_BLACKLISTED_DOMAINS.join(', ')})
+  --no-default-blacklist      Clear the built-in domain blacklist
   --no-github-pages           Exclude GitHub Pages sites from module-health.json
   --no-playwright             Skip Playwright rendering, snapshots, and console capture
   --no-sitemap-orphans        Skip inspecting sitemap-only orphan pages
@@ -112,6 +143,7 @@ function parseArgs(argv) {
     pwConcurrency: 4,
     pwTimeout: 20000,
     filter: null,
+    blacklist: new Set(DEFAULT_BLACKLISTED_DOMAINS.map(normalizeBlacklistEntry).filter(Boolean)),
     includeGithubPages: true,
     usePlaywright: true,
     includeSitemapOrphans: true,
@@ -184,6 +216,20 @@ function parseArgs(argv) {
       opts.filter = args[++i];
     } else if (a.startsWith('--filter=')) {
       opts.filter = a.slice('--filter='.length);
+    } else if (a === '--blacklist' && args[i + 1]) {
+      for (const d of args[++i].split(',')) {
+        const norm = normalizeBlacklistEntry(d);
+        if (norm) opts.blacklist.add(norm);
+      }
+    } else if (a.startsWith('--blacklist=')) {
+      for (const d of a.slice('--blacklist='.length).split(',')) {
+        const norm = normalizeBlacklistEntry(d);
+        if (norm) opts.blacklist.add(norm);
+      }
+    } else if (a === '--no-default-blacklist') {
+      for (const d of DEFAULT_BLACKLISTED_DOMAINS) {
+        opts.blacklist.delete(normalizeBlacklistEntry(d));
+      }
     } else if (a === '--no-github-pages') {
       opts.includeGithubPages = false;
     } else if (a === '--no-playwright') {
@@ -1084,6 +1130,24 @@ function buildInterPageLinks(allPages) {
  * Compute page-level health status and human-readable issues list.
  */
 function evaluatePageHealth(page) {
+  if (page.blacklisted) {
+    const incoming = page.links?.incoming || [];
+    const sample = incoming.length > 0 ? ` (e.g. ${incoming[0].url})` : '';
+    return {
+      status: 'warning',
+      issues: [
+        {
+          severity: 'warning',
+          source: 'blacklist',
+          message:
+            incoming.length > 0
+              ? `Blacklisted domain (not crawled); linked from ${incoming.length} page(s)${sample}`
+              : 'Blacklisted domain (not crawled)',
+        },
+      ],
+    };
+  }
+
   const issues = [];
   const status = page.httpStatus ?? page.sitedr?.status ?? 0;
 
@@ -1186,11 +1250,17 @@ function computeSummary(sites, pages) {
   let totalSitedrErrors = 0;
   let totalSitedrWarnings = 0;
   let snapshotsCaptured = 0;
+  let blacklistedPages = 0;
 
   for (const p of pages) {
     if (p.health.status === 'healthy') healthyPages++;
     else if (p.health.status === 'warning') warningPages++;
     else if (p.health.status === 'error') errorPages++;
+
+    if (p.blacklisted) {
+      blacklistedPages++;
+      continue;
+    }
 
     const st = p.httpStatus ?? p.sitedr?.status ?? 0;
     if (st === 0 || st >= 400) httpErrorPages++;
@@ -1220,8 +1290,10 @@ function computeSummary(sites, pages) {
 
   return {
     totalSites: sites.length,
+    blacklistedSites: sites.filter((s) => s.blacklisted).length,
     byCategory,
     totalPages: pages.length,
+    blacklistedPages,
     healthyPages,
     warningPages,
     errorPages,
@@ -1270,10 +1342,11 @@ function printConsoleSummary(report) {
   // List pages with runtime console errors / page errors / HTTP errors
   const runtimeBad = report.pages.filter(
     (p) =>
-      (p.httpStatus ?? p.sitedr?.status ?? 0) >= 400 ||
-      (p.httpStatus ?? p.sitedr?.status ?? 0) === 0 ||
-      (p.playwright?.consoleCounts?.error || 0) > 0 ||
-      (p.playwright?.pageErrors?.length || 0) > 0
+      !p.blacklisted &&
+      ((p.httpStatus ?? p.sitedr?.status ?? 0) >= 400 ||
+        (p.httpStatus ?? p.sitedr?.status ?? 0) === 0 ||
+        (p.playwright?.consoleCounts?.error || 0) > 0 ||
+        (p.playwright?.pageErrors?.length || 0) > 0)
   );
   if (runtimeBad.length > 0) {
     console.log(`\n${c.red}${c.bold}Pages with HTTP / Console / Page Errors (${runtimeBad.length}):${c.reset}`);
@@ -1288,6 +1361,25 @@ function printConsoleSummary(report) {
     }
     if (runtimeBad.length > 35) {
       console.log(`  ${c.dim}... and ${runtimeBad.length - 35} more (see HTML report)${c.reset}`);
+    }
+  }
+
+  // List linked pages on blacklisted domains with backreferences
+  const blacklistedLinked = report.pages.filter((p) => p.blacklisted);
+  if (blacklistedLinked.length > 0) {
+    console.log(
+      `\n${c.yellow}${c.bold}Blacklisted Domain Links Not Crawled (${blacklistedLinked.length} target page(s)):${c.reset}`
+    );
+    for (const p of blacklistedLinked.slice(0, 35)) {
+      const refs = p.linkedFrom || [];
+      const refPreview =
+        refs.length > 0
+          ? ` <- ${refs.slice(0, 3).join(', ')}${refs.length > 3 ? ` (+${refs.length - 3} more)` : ''}`
+          : '';
+      console.log(`  - ${p.finalUrl}  ${c.dim}[${p.links?.incomingCount || refs.length} inbound]${refPreview}${c.reset}`);
+    }
+    if (blacklistedLinked.length > 35) {
+      console.log(`  ${c.dim}... and ${blacklistedLinked.length - 35} more (see HTML report)${c.reset}`);
     }
   }
 }
@@ -1332,7 +1424,73 @@ async function main() {
     fs.mkdirSync(opts.snapshotsDir, { recursive: true });
   }
 
+  const blacklistedSites = new Map(); // siteKey -> { ...site, linkedUrls: Map<pageKey, url> }
+
+  function ensureBlacklistedSite(hostname, fromSource, seedMeta = null) {
+    const host = hostname.toLowerCase();
+    const key = cognotikSiteKey(host);
+    let entry = blacklistedSites.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        seedUrl: key,
+        host,
+        scopePrefix: '/',
+        category: seedMeta?.category || (isCognotikHost(host) ? 'cognotik-linked' : 'blacklisted'),
+        label: seedMeta?.label || host,
+        shortName: seedMeta?.shortName || host,
+        modulePath: seedMeta?.modulePath || null,
+        repoSlug: seedMeta?.repoSlug || null,
+        discoveredFrom: fromSource ? [fromSource] : [],
+        linkedUrls: new Map(),
+      };
+      blacklistedSites.set(key, entry);
+      console.log(
+        `  ${c.yellow}⊘ blacklisted domain (will not crawl):${c.reset} ${key}` +
+        `${fromSource ? ` ${c.dim}(from ${fromSource})${c.reset}` : ''}`
+      );
+    } else if (fromSource && !entry.discoveredFrom.includes(fromSource)) {
+      entry.discoveredFrom.push(fromSource);
+    }
+    return entry;
+  }
+
+  function recordBlacklistedLinks(rawUrls, fromSiteKey) {
+    if (!rawUrls || opts.blacklist.size === 0) return;
+    for (const rawUrl of rawUrls) {
+      try {
+        const u = new URL(rawUrl);
+        if (!isBlacklistedHost(u.hostname, opts.blacklist)) continue;
+        const norm = normalizePageUrl(u.toString());
+        if (!norm || !isHtmlLikeUrl(norm)) continue;
+        const entry = ensureBlacklistedSite(u.hostname, fromSiteKey);
+        recordSiteEdge(fromSiteKey, entry.key);
+        const k = pageKey(norm);
+        if (!entry.linkedUrls.has(k)) {
+          entry.linkedUrls.set(k, norm);
+        }
+      } catch {
+        // ignore malformed URL
+      }
+    }
+  }
+
   let seedSites = loadSeedSites(opts);
+  if (opts.blacklist.size > 0) {
+    const activeSeeds = [];
+    for (const s of seedSites) {
+      if (isBlacklistedHost(s.host, opts.blacklist)) {
+        const entry = ensureBlacklistedSite(s.host, s.discoveredFrom?.[0] || 'seed', s);
+        for (const src of s.discoveredFrom || []) {
+          if (!entry.discoveredFrom.includes(src)) entry.discoveredFrom.push(src);
+        }
+        entry.linkedUrls.set(pageKey(s.seedUrl), s.seedUrl);
+      } else {
+        activeSeeds.push(s);
+      }
+    }
+    seedSites = activeSeeds;
+  }
   if (opts.filter) {
     const needle = opts.filter.toLowerCase();
     seedSites = seedSites.filter(
@@ -1345,7 +1503,8 @@ async function main() {
 
   console.log(
     `${c.cyan}▸${c.reset} Starting Site Doctor crawl with ${c.bold}${seedSites.length}${c.reset} seed site(s) ` +
-    `(Playwright: ${opts.usePlaywright ? 'enabled' : 'disabled'}, max-pages/site: ${opts.maxPages})`
+    `(Playwright: ${opts.usePlaywright ? 'enabled' : 'disabled'}, max-pages/site: ${opts.maxPages}` +
+    `${opts.blacklist.size > 0 ? `, blacklisted: ${[...opts.blacklist].join(', ')}` : ''})`
   );
 
   let browser = null;
@@ -1371,6 +1530,10 @@ async function main() {
     if (!isCognotikHost(hostname)) return;
     const key = cognotikSiteKey(hostname);
     recordSiteEdge(fromSiteKey, key);
+    if (isBlacklistedHost(hostname, opts.blacklist)) {
+      ensureBlacklistedSite(hostname, fromSiteKey);
+      return;
+    }
     if (opts.filter) return; // Don't expand outside filter when user explicitly filtered
     const existing = knownSites.get(key);
     if (existing) {
@@ -1449,6 +1612,7 @@ async function main() {
             const k = pageKey(pUrl);
             if (!sitePagesByKey.has(k)) {
               const sd = summarizeSitedrPage(rawPage);
+              recordBlacklistedLinks(sd._rawLinks, site.key);
               for (const h of sd.cognotikHostsLinked) {
                 enqueueCognotikHost(h, site.key);
               }
@@ -1488,6 +1652,7 @@ async function main() {
                   const k = pageKey(pUrl);
                   if (!sitePagesByKey.has(k)) {
                     const sd = summarizeSitedrPage(res.page);
+                    recordBlacklistedLinks(sd._rawLinks, site.key);
                     for (const h of sd.cognotikHostsLinked) {
                       enqueueCognotikHost(h, site.key);
                     }
@@ -1545,6 +1710,7 @@ async function main() {
               timeoutMs: opts.pwTimeout,
             });
             // Extract any newly discovered *.cognotik.com hosts and same-site JS links
+            recordBlacklistedLinks(pwRes.renderedLinks, site.key);
             const pwCognotikHosts = new Set();
             for (const link of pwRes.renderedLinks || []) {
               try {
@@ -1620,8 +1786,10 @@ async function main() {
               }
               const sd = sdRes.ok && sdRes.page ? summarizeSitedrPage(sdRes.page) : null;
               if (sd) {
+                recordBlacklistedLinks(sd._rawLinks, site.key);
                 for (const h of sd.cognotikHostsLinked) enqueueCognotikHost(h, site.key);
               }
+              recordBlacklistedLinks(pwRes.renderedLinks, site.key);
               const pwCognotikHosts = new Set();
               for (const link of pwRes.renderedLinks || []) {
                 try {
@@ -1742,8 +1910,60 @@ async function main() {
     }
   }
 
+  // Emit stub site + page entries for any linked URLs on blacklisted domains so
+  // buildInterPageLinks wires up full incoming backreferences without crawling them.
+  for (const bSite of blacklistedSites.values()) {
+    const urls = [...bSite.linkedUrls.values()];
+    if (urls.length === 0) urls.push(bSite.seedUrl);
+    for (const targetUrl of urls) {
+      allPages.push({
+        siteKey: bSite.key,
+        siteHost: bSite.host,
+        siteCategory: bSite.category,
+        siteLabel: bSite.label,
+        url: targetUrl,
+        finalUrl: targetUrl,
+        httpStatus: null,
+        discoveredVia: 'blacklisted-link',
+        blacklisted: true,
+        sitedr: null,
+        playwright: null,
+        health: null,
+      });
+    }
+    siteResults.push({
+      key: bSite.key,
+      seedUrl: bSite.seedUrl,
+      host: bSite.host,
+      scopePrefix: bSite.scopePrefix,
+      category: bSite.category,
+      label: bSite.label,
+      modulePath: bSite.modulePath,
+      repoSlug: bSite.repoSlug,
+      discoveredFrom: bSite.discoveredFrom,
+      blacklisted: true,
+      crawlSkipped: true,
+      crawlError: null,
+      robotsStatus: null,
+      hasLlmsTxt: false,
+      sitemapUrlCount: 0,
+      sitedrSummary: null,
+      findingGroups: [],
+      stats: {
+        pageCount: urls.length,
+        healthy: 0,
+        warning: urls.length,
+        error: 0,
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+      },
+      status: 'warning',
+    });
+  }
+
   // Sort sites (webring first, then cognotik-linked, then github-pages)
-  const catOrder = { webring: 0, 'cognotik-linked': 1, 'github-pages': 2 };
+  const catOrder = { webring: 0, 'cognotik-linked': 1, 'github-pages': 2, blacklisted: 3 };
   siteResults.sort((a, b) => {
     const ca = catOrder[a.category] ?? 9;
     const cb = catOrder[b.category] ?? 9;
@@ -1762,6 +1982,13 @@ async function main() {
 
   // Resolve incoming and outgoing inter-page links across all crawled pages
   buildInterPageLinks(allPages);
+
+  // Evaluate health on blacklisted stub pages now that incoming links are populated
+  for (const p of allPages) {
+    if (p.blacklisted) {
+      p.health = evaluatePageHealth(p);
+    }
+  }
 
   // Build compact same-site inter-page edge index pairs for the 3D Page Graph
   const idxByKey = new Map(allPages.map((p, i) => [pageKey(p.finalUrl), i]));
@@ -1799,6 +2026,7 @@ async function main() {
       url: p.url,
       finalUrl: p.finalUrl,
       httpStatus: p.httpStatus,
+      blacklisted: Boolean(p.blacklisted),
       canonical: p.sitedr?.canonical || null,
       discoveredVia: p.discoveredVia,
       loadTimeMs: p.playwright?.loadTimeMs ?? null,
@@ -1827,6 +2055,12 @@ async function main() {
       finalUrl: p.finalUrl,
       httpStatus: p.httpStatus,
       discoveredVia: p.discoveredVia,
+      ...(p.blacklisted
+        ? {
+          blacklisted: true,
+          linkedFrom: (p.links?.incoming || []).map((l) => l.url),
+        }
+        : {}),
       title: p.playwright?.renderedTitle || p.sitedr?.title || null,
       snapshotPath: p.playwright?.snapshotPath || null,
       detailPath: detailRelPath,
@@ -1873,6 +2107,7 @@ async function main() {
       maxPagesPerSite: opts.maxPages,
       maxDepth: opts.maxDepth,
       filter: opts.filter,
+      blacklistedDomains: [...opts.blacklist].sort(),
     },
     summary,
     sites: siteResults,

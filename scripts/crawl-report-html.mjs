@@ -1306,6 +1306,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
     function renderWarningsErrorsSummary() {
       const panel = document.getElementById('warningsErrorsPanel');
       const flagged = REPORT.pages.filter((p) => {
+        if (p.blacklisted) return true;
         const st = p.httpStatus ?? p.sitedr?.status ?? 0;
         const pw = p.playwright;
         return (
@@ -1326,7 +1327,11 @@ export function renderCrawlHtmlReport(report, options = {}) {
           const badges = [];
           const st = p.httpStatus ?? p.sitedr?.status ?? 0;
           const peCount = pageErrorCountOf(p.playwright);
-          if (st === 0 || st >= 400) badges.push('<span class="badge crit">HTTP ' + st + '</span>');
+          if (p.blacklisted) {
+            badges.push('<span class="badge warn">Blacklisted</span>');
+          } else if (st === 0 || st >= 400) {
+            badges.push('<span class="badge crit">HTTP ' + st + '</span>');
+          }
           if (peCount > 0) {
             badges.push('<span class="badge crit">' + peCount + ' pageErr</span>');
           }
@@ -1399,7 +1404,7 @@ export function renderCrawlHtmlReport(report, options = {}) {
         if (state.status === 'console-error' && !(pw && (pw.consoleCounts.error > 0 || pageErrorCountOf(pw) > 0))) return false;
         if (state.status === 'console-warn' && !(pw && pw.consoleCounts.warning > 0)) return false;
         if (state.status === 'page-error' && !(pw && pageErrorCountOf(pw) > 0)) return false;
-        if (state.status === 'http-error' && !(st === 0 || st >= 400 || (pw && failedReqCountOf(pw) > 0))) return false;
+        if (state.status === 'http-error' && (p.blacklisted || !(st === 0 || st >= 400 || (pw && failedReqCountOf(pw) > 0)))) return false;
         if (state.status === 'sitedr-issue' && !(sd && (sd.diagCounts.error > 0 || sd.diagCounts.warning > 0))) return false;
 
         if (q) {

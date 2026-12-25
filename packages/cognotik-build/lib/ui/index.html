@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>cbuild — Realtime Build Control Plane</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --panel: #121826;
+    --panel-2: #192235;
+    --border: #26324a;
+    --text: #e6edf7;
+    --muted: #8a9bb5;
+    --accent: #58a6ff;
+    --pass: #3fb950;
+    --fail: #f85149;
+    --block: #d29922;
+    --skip: #6e7681;
+    --run: #39c5cf;
+    --cancel: #bc8cff;
+    --code: #070a10;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 13px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .tabs { display: flex; gap: 6px; }
+  .tab, .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { background: color-mix(in srgb, var(--fail) 18%, var(--panel-2)); color: #ff8e88; border-color: var(--fail); }
+  .btn:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  main { max-width: 1480px; margin: 0 auto; padding: 18px 20px 60px; }
+  .view { display: none; gap: 16px; }
+  .view.active { display: grid; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
+  .card-body { padding: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .chip.on { background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); color: var(--accent); border-color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], input[type="search"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; min-width: 220px;
+  }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .pools { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pool {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 11px; font-family: ui-monospace, monospace;
+  }
+  .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
+  .task-list { max-height: 520px; overflow: auto; }
+  .task-item {
+    display: grid; grid-template-columns: 74px 1fr 64px 56px; gap: 8px; align-items: center;
+    padding: 7px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    cursor: pointer; font-family: ui-monospace, monospace; font-size: 12px;
+  }
+  .task-item:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .task-item.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .badge {
+    display: inline-block; text-align: center; padding: 2px 6px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+  }
+  .badge.passed { background: color-mix(in srgb, var(--pass) 20%, transparent); color: var(--pass); }
+  .badge.failed { background: color-mix(in srgb, var(--fail) 20%, transparent); color: var(--fail); }
+  .badge.running { background: color-mix(in srgb, var(--run) 20%, transparent); color: var(--run); }
+  .badge.blocked { background: color-mix(in srgb, var(--block) 20%, transparent); color: var(--block); }
+  .badge.queued { background: var(--panel-2); color: var(--muted); }
+  .badge.skipped { background: var(--panel-2); color: var(--skip); }
+  .badge.cancelled { background: color-mix(in srgb, var(--cancel) 20%, transparent); color: var(--cancel); }
+  .terminal {
+    background: var(--code); color: #e6edf3; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; padding: 12px; height: 520px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: var(--panel-2); }
+  .mono { font-family: ui-monospace, monospace; }
+  .muted { color: var(--muted); }
+  .dirty { color: var(--block); font-weight: 700; }
+  .clean { color: var(--pass); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>cbuild Control Plane</h1>
+    <span id="ws-summary" class="muted">Loading workspace...</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="mission">Mission Control</button>
+    <button class="tab" data-view="explorer">Workspace Explorer</button>
+    <button class="tab" data-view="history">Run History</button>
+    <a class="tab" href="/api/reports/site-map" target="_blank" style="text-decoration:none;">Site Map</a>
+  </div>
+</header>
+
+<main>
+  <!-- Mission Control -->
+  <section id="view-mission" class="view active">
+    <div class="card">
+      <div class="card-head">
+        <h2>Launch Run</h2>
+        <div class="row">
+          <button class="btn" id="btn-plan">Preview Plan</button>
+          <button class="btn primary" id="btn-run">Start Run</button>
+        </div>
+      </div>
+      <div class="card-body" style="display:grid;gap:12px;">
+        <div class="chips" id="task-chips"></div>
+        <div class="row">
+          <input type="text" id="opt-only" placeholder="--only filter (comma-separated, e.g. Games,Tools)" />
+          <input type="text" id="opt-skip" placeholder="--skip filter (comma-separated)" />
+          <label class="chk"><input type="checkbox" id="opt-dry" /> Dry Run</label>
+          <label class="chk"><input type="checkbox" id="opt-changed" /> Changed Only</label>
+          <label class="chk"><input type="checkbox" id="opt-failfast" /> Fail Fast</label>
+          <label class="chk"><input type="checkbox" id="opt-nopush" /> Commit: --no-push</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="plan-card" style="display:none;">
+      <div class="card-head">
+        <h2 id="plan-title">Planned Execution DAG</h2>
+        <button class="btn" id="btn-close-plan">Close</button>
+      </div>
+      <div class="card-body" style="max-height:280px;overflow:auto;">
+        <table>
+          <thead><tr><th>Task ID</th><th>Locks</th><th>Depends On</th><th>Steps / Status</th></tr></thead>
+          <tbody id="plan-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="row">
+          <h2 id="active-run-title">No Active Run</h2>
+          <div class="pools" id="pool-meters"></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-pause" disabled>Pause</button>
+          <button class="btn" id="btn-retry" disabled>Retry Failed</button>
+          <button class="btn danger" id="btn-cancel" disabled>Cancel Run</button>
+          <a class="btn" id="btn-report" href="#" target="_blank" style="display:none;text-decoration:none;">Open HTML Report</a>
+        </div>
+      </div>
+      <div class="split">
+        <div class="task-list" id="live-tasks">
+          <div class="card-body muted">Select tasks above and click Start Run (or pick a run from History).</div>
+        </div>
+        <div class="terminal" id="live-log">Select a task to stream its output...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workspace Explorer -->
+  <section id="view-explorer" class="view">
+    <div class="card">
+      <div class="card-head">
+        <div class="row">
+          <h2>Workspace Graph</h2>
+          <button class="btn primary" id="exp-repos">Git Repos</button>
+          <button class="btn" id="exp-mods">Build Modules</button>
+        </div>
+        <div class="row">
+          <input type="search" id="exp-search" placeholder="Search repos or modules..." />
+          <button class="btn" id="exp-refresh">Refresh</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead id="exp-thead"></thead>
+          <tbody id="exp-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Run History -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2>Run History</h2>
+        <button class="btn" id="hist-refresh">Refresh</button>
+      </div>
+      <table>
+        <thead><tr><th>Run ID</th><th>Tasks</th><th>Status</th><th>Counts</th><th>Duration</th><th>Actions</th></tr></thead>
+        <tbody id="hist-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function() {
+  const TOKEN = '__CBUILD_TOKEN__';
+  const ALL_TASKS = ['install','fixup','build','validate','deploy','demo','commit','crawl','distribute'];
+  const selectedTasks = new Set(['build']);
+  let workspace = null;
+  let explorerMode = 'repos';
+  let activeRunId = null;
+  let activeRun = null;
+  let selectedTaskId = null;
+  let sse = null;
+  const taskLogs = new Map();
+
+  function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function fmtMs(ms) {
+    if (ms == null) return '—';
+    if (ms < 1000) return Math.round(ms) + 'ms';
+    if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+    return Math.floor(ms/60000) + 'm' + String(Math.floor((ms%60000)/1000)).padStart(2,'0') + 's';
+  }
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Cbuild-Token': TOKEN,
+        ...(opts.headers || {}),
+      },
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Request failed');
+    return json;
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab[data-view]').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-' + btn.dataset.view).classList.add('active');
+      if (btn.dataset.view === 'history') loadHistory();
+    });
+  });
+
+  // Task chips
+  function renderChips() {
+    const el = document.getElementById('task-chips');
+    el.innerHTML = ALL_TASKS.map(t =>
+      '<button class="chip' + (selectedTasks.has(t) ? ' on' : '') + '" data-t="' + t + '">' + t + '</button>'
+    ).join('');
+    el.querySelectorAll('.chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        const t = ch.dataset.t;
+        if (selectedTasks.has(t)) selectedTasks.delete(t);
+        else selectedTasks.add(t);
+        renderChips();
+      });
+    });
+  }
+  renderChips();
+
+  function getRunParams() {
+    const only = document.getElementById('opt-only').value.split(',').map(s => s.trim()).filter(Boolean);
+    const skip = document.getElementById('opt-skip').value.split(',').map(s => s.trim()).filter(Boolean);
+    return {
+      tasks: [...selectedTasks],
+      only,
+      skip,
+      dryRun: document.getElementById('opt-dry').checked,
+      changed: document.getElementById('opt-changed').checked,
+      failFast: document.getElementById('opt-failfast').checked,
+      noPush: document.getElementById('opt-nopush').checked,
+    };
+  }
+
+  // Plan preview
+  document.getElementById('btn-plan').addEventListener('click', async () => {
+    const params = getRunParams();
+    if (!params.tasks.length) return alert('Select at least one task.');
+    const res = await api('/api/plan', { method: 'POST', body: JSON.stringify(params) });
+    document.getElementById('plan-card').style.display = 'block';
+    document.getElementById('plan-title').textContent = 'Planned Execution DAG (' + res.tasks.length + ' tasks)';
+    document.getElementById('plan-tbody').innerHTML = res.tasks.map(t =>
+      '<tr><td class="mono">' + esc(t.id) + '</td>' +
+      '<td class="mono muted">' + esc((t.locks || []).join(', ')) + '</td>' +
+      '<td class="mono muted">' + esc((t.dependsOn || []).join(', ') || '—') + '</td>' +
+      '<td class="mono muted">' + esc(t.noopReason ? '[no-op] ' + t.noopReason : t.steps.join(' && ')) + '</td></tr>'
+    ).join('');
+  });
+  document.getElementById('btn-close-plan').addEventListener('click', () => {
+    document.getElementById('plan-card').style.display = 'none';
+  });
+
+  // Launch run
+  document.getElementById('btn-run').addEventListener('click', async () => {
+    const params = getRunParams();
+    if (!params.tasks.length) return alert('Select at least one task.');
+    const external = params.tasks.some(t => ['deploy','commit','distribute'].includes(t)) && !params.dryRun;
+    if (external && !confirm('Run ' + params.tasks.join(' + ') + ' (live, not dry-run)?')) return;
+    const res = await api('/api/runs', { method: 'POST', body: JSON.stringify(params) });
+    connectRun(res.runId);
+  });
+
+  function connectRun(runId) {
+    if (sse) { sse.close(); sse = null; }
+    activeRunId = runId;
+    taskLogs.clear();
+    selectedTaskId = null;
+    sse = new EventSource('/api/runs/' + encodeURIComponent(runId) + '/stream');
+    sse.addEventListener('snapshot', (e) => {
+      activeRun = JSON.parse(e.data);
+      renderLiveRun();
+    });
+    sse.addEventListener('task:update', (e) => {
+      if (!activeRun) return;
+      const u = JSON.parse(e.data);
+      const t = activeRun.tasks.find(x => x.id === u.taskId);
+      if (t) Object.assign(t, u);
+      if (u.pools) activeRun.pools = u.pools;
+      if (u.counts) activeRun.counts = u.counts;
+      renderLiveRun();
+    });
+    sse.addEventListener('task:log', (e) => {
+      const msg = JSON.parse(e.data);
+      const cur = (taskLogs.get(msg.taskId) || '') + msg.plain;
+      taskLogs.set(msg.taskId, cur.length > 150000 ? cur.slice(-150000) : cur);
+      if (selectedTaskId === msg.taskId) {
+        const term = document.getElementById('live-log');
+        term.textContent = taskLogs.get(msg.taskId);
+        term.scrollTop = term.scrollHeight;
+      }
+    });
+    sse.addEventListener('run:paused', () => { if (activeRun) { activeRun.paused = true; renderLiveRun(); } });
+    sse.addEventListener('run:resumed', () => { if (activeRun) { activeRun.paused = false; renderLiveRun(); } });
+    sse.addEventListener('run:complete', (e) => {
+      activeRun = JSON.parse(e.data);
+      renderLiveRun();
+    });
+  }
+
+  function renderLiveRun() {
+    if (!activeRun) return;
+    const r = activeRun;
+    const running = r.status === 'running' || r.status === 'paused';
+    document.getElementById('active-run-title').textContent =
+      r.runId + ' — ' + r.status.toUpperCase() + ' (' + r.counts.passed + '/' + r.counts.total + ' passed, ' + r.counts.failed + ' failed)';
+
+    document.getElementById('btn-pause').disabled = !running;
+    document.getElementById('btn-pause').textContent = r.paused ? 'Resume' : 'Pause';
+    document.getElementById('btn-cancel').disabled = !running;
+    document.getElementById('btn-retry').disabled = running || (r.counts.failed + r.counts.blocked === 0);
+    const rep = document.getElementById('btn-report');
+    if (!running) {
+      rep.style.display = 'inline-block';
+      rep.href = '/api/runs/' + encodeURIComponent(r.runId) + '/report';
+    } else {
+      rep.style.display = 'none';
+    }
+
+    if (r.pools && r.pools.pools) {
+      document.getElementById('pool-meters').innerHTML = Object.entries(r.pools.pools)
+        .map(([k, v]) => '<span class="pool">' + k + ' ' + v.active + '/' + v.limit + '</span>')
+        .join('');
+    }
+
+    const listEl = document.getElementById('live-tasks');
+    listEl.innerHTML = r.tasks.map(t =>
+      '<div class="task-item' + (t.id === selectedTaskId ? ' sel' : '') + '" data-id="' + esc(t.id) + '">' +
+      '<span class="badge ' + t.status + '">' + t.status + '</span>' +
+      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(t.id) + '">' + esc(t.id) + '</span>' +
+      '<span class="muted" style="text-align:right;">' + fmtMs(t.durationMs) + '</span>' +
+      (t.status === 'running' ? '<button class="btn danger" style="padding:2px 6px;font-size:10px;" data-kill="' + esc(t.id) + '">Stop</button>' : '<span></span>') +
+      '</div>'
+    ).join('');
+
+    listEl.querySelectorAll('.task-item').forEach(el => {
+      el.addEventListener('click', async (ev) => {
+        if (ev.target.dataset.kill) {
+          ev.stopPropagation();
+          await api('/api/runs/' + encodeURIComponent(activeRunId) + '/tasks/' + encodeURIComponent(ev.target.dataset.kill) + '/cancel', { method: 'POST' });
+          return;
+        }
+        selectedTaskId = el.dataset.id;
+        renderLiveRun();
+        const term = document.getElementById('live-log');
+        if (taskLogs.has(selectedTaskId)) {
+          term.textContent = taskLogs.get(selectedTaskId);
+        } else {
+          term.textContent = 'Loading log...';
+          const res = await api('/api/runs/' + encodeURIComponent(activeRunId) + '/tasks/' + encodeURIComponent(selectedTaskId) + '/log');
+          term.textContent = res.log || '(no output)';
+        }
+      });
+    });
+  }
+
+  document.getElementById('btn-pause').addEventListener('click', async () => {
+    if (!activeRunId || !activeRun) return;
+    await api('/api/runs/' + encodeURIComponent(activeRunId) + '/' + (activeRun.paused ? 'resume' : 'pause'), { method: 'POST' });
+  });
+  document.getElementById('btn-cancel').addEventListener('click', async () => {
+    if (!activeRunId) return;
+    await api('/api/runs/' + encodeURIComponent(activeRunId) + '/cancel', { method: 'POST' });
+  });
+  document.getElementById('btn-retry').addEventListener('click', async () => {
+    if (!activeRunId) return;
+    const res = await api('/api/runs/' + encodeURIComponent(activeRunId) + '/retry', { method: 'POST' });
+    connectRun(res.runId);
+  });
+
+  // Workspace Explorer
+  async function loadGraph(refresh = false) {
+    const res = await api('/api/graph' + (refresh ? '?refresh=1' : ''));
+    workspace = res.workspace;
+    const dirty = workspace.repos.filter(r => r.git && r.git.dirty).length;
+    document.getElementById('ws-summary').textContent =
+      workspace.repos.length + ' repos (' + dirty + ' dirty) · ' + workspace.modules.length + ' build modules';
+    renderExplorer();
+  }
+
+  function renderExplorer() {
+    if (!workspace) return;
+    const q = document.getElementById('exp-search').value.trim().toLowerCase();
+    const thead = document.getElementById('exp-thead');
+    const tbody = document.getElementById('exp-tbody');
+    if (explorerMode === 'repos') {
+      thead.innerHTML = '<tr><th>Repo</th><th>Depth</th><th>Branch</th><th>Git State</th><th>Modules</th><th>cbuild Dist</th><th>Action</th></tr>';
+      const rows = workspace.repos.filter(r => !q || r.id.toLowerCase().includes(q));
+      tbody.innerHTML = rows.map(r => {
+        const g = r.git;
+        const st = !r.initialized ? '<span class="muted">uninitialized</span>'
+          : (g && g.dirty ? '<span class="dirty">' + g.dirtyCount + ' dirty</span>' : '<span class="clean">clean</span>') +
+            (g && g.ahead ? ' · +' + g.ahead : '');
+        const dist = r.buildToolVersion ? r.buildToolVersion + '@' + (r.buildToolSha || '').slice(0, 7) : '—';
+        return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + r.depth + '</td><td class="mono">' + esc(g ? g.branch : '—') +
+          '</td><td>' + st + '</td><td>' + r.moduleIds.length + '</td><td class="mono muted">' + esc(dist) +
+          '</td><td><button class="btn" data-filter-target="' + esc(r.id) + '">Target</button></td></tr>';
+      }).join('');
+    } else {
+      thead.innerHTML = '<tr><th>Module</th><th>Owning Repo</th><th>Ecosystems</th><th>Scripts / Markers</th><th>Action</th></tr>';
+      const rows = workspace.modules.filter(m => !q || (m.id + ' ' + m.repoId + ' ' + m.ecosystems.join(' ')).toLowerCase().includes(q));
+      tbody.innerHTML = rows.map(m =>
+        '<tr><td class="mono">' + esc(m.id) + '</td><td class="mono muted">' + esc(m.repoId) + '</td>' +
+        '<td class="mono">' + esc(m.ecosystems.join(', ')) + '</td>' +
+        '<td class="mono muted">' + esc(m.hasScripts.slice(0, 5).join(', ') + (m.hasCargo ? ' [cargo]' : '') + (m.hasRenderSh ? ' [render.sh]' : '')) + '</td>' +
+        '<td><button class="btn" data-filter-target="' + esc(m.id) + '">Target</button></td></tr>'
+      ).join('');
+    }
+    tbody.querySelectorAll('[data-filter-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('opt-only').value = btn.dataset.filterTarget;
+        document.querySelector('.tab[data-view="mission"]').click();
+      });
+    });
+  }
+
+  document.getElementById('exp-repos').addEventListener('click', () => {
+    explorerMode = 'repos';
+    document.getElementById('exp-repos').classList.add('primary');
+    document.getElementById('exp-mods').classList.remove('primary');
+    renderExplorer();
+  });
+  document.getElementById('exp-mods').addEventListener('click', () => {
+    explorerMode = 'mods';
+    document.getElementById('exp-mods').classList.add('primary');
+    document.getElementById('exp-repos').classList.remove('primary');
+    renderExplorer();
+  });
+  document.getElementById('exp-search').addEventListener('input', renderExplorer);
+  document.getElementById('exp-refresh').addEventListener('click', () => loadGraph(true));
+
+  // History
+  async function loadHistory() {
+    const res = await api('/api/runs');
+    document.getElementById('hist-tbody').innerHTML = res.runs.map(r =>
+      '<tr><td class="mono">' + esc(r.runId) + '</td>' +
+      '<td class="mono">' + esc((r.requestedTasks || []).join(', ')) + '</td>' +
+      '<td><span class="badge ' + r.status + '">' + r.status + '</span></td>' +
+      '<td class="mono">' + (r.counts.passed || 0) + '✓ ' + (r.counts.failed || 0) + '✗ ' + (r.counts.blocked || 0) + '⊘</td>' +
+      '<td class="mono">' + fmtMs(r.durationMs) + '</td>' +
+      '<td class="row"><button class="btn" data-open-run="' + esc(r.runId) + '">Inspect</button>' +
+      '<a class="btn" href="/api/runs/' + encodeURIComponent(r.runId) + '/report" target="_blank" style="text-decoration:none;">HTML</a></td></tr>'
+    ).join('');
+    document.querySelectorAll('[data-open-run]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        connectRun(btn.dataset.openRun);
+        document.querySelector('.tab[data-view="mission"]').click();
+      });
+    });
+  }
+  document.getElementById('hist-refresh').addEventListener('click', loadHistory);
+
+  loadGraph(false);
+})();
+</script>
+</body>
+</html>

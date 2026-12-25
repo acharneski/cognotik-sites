@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$ROOT/packages/cognotik-build/bin/cbuild.mjs" ]]; then
+  exec node "$ROOT/packages/cognotik-build/bin/cbuild.mjs" "$@"
+elif [[ -f "$ROOT/.cognotik-build/bin/cbuild.mjs" ]]; then
+  exec node "$ROOT/.cognotik-build/bin/cbuild.mjs" "$@"
+else
+  exec npm --prefix "$ROOT" run cbuild -- "$@"
+fi

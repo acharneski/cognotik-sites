@@ -32,7 +32,10 @@
     "audit:offline": "node scripts/audit-modules.mjs --offline",
     "audit:build-scripts": "node scripts/audit-build-scripts.mjs",
     "audit:build-scripts:parents": "node scripts/audit-build-scripts.mjs --parents-only",
-    "audit:build-scripts:plan": "node scripts/distill-build-scripts-audit.mjs"
+    "audit:build-scripts:plan": "node scripts/distill-build-scripts-audit.mjs",
+    "cbuild": "node packages/cognotik-build/bin/cbuild.mjs",
+    "cbuild:serve": "node packages/cognotik-build/bin/cbuild.mjs serve",
+    "cbuild:test": "node --test packages/cognotik-build/test/*.test.mjs"
   },
   "engines": {
     "node": ">=20.11.0"

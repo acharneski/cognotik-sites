@@ -1,0 +1,19 @@
+{
+  "name": "@cognotik/build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unified lock-aware parallel build, demo, deploy, commit, crawl, and distribution orchestrator for Cognotik repositories.",
+  "bin": {
+    "cbuild": "./bin/cbuild.mjs"
+  },
+  "exports": {
+    ".": "./lib/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}

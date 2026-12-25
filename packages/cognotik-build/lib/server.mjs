@@ -13,6 +13,7 @@ import { createPlan, VALID_TASKS } from './planner.mjs';
 import { BuildScheduler } from './scheduler.mjs';
 import { RunLogStore, listHistoricalRuns } from './logs.mjs';
 import { renderHtmlReport } from './reporter-html.mjs';
+import { buildFailureHandoff } from './failure-report.mjs';
 import { fileExists, getGitInfo, makeRunId } from './utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -116,6 +117,7 @@ export async function startServer(rootDir, options = {}) {
     activeRuns.set(runId, entry);
 
     scheduler.on('task:update', ({ task, pools }) => {
+      const snapNow = scheduler.snapshot();
       broadcast(entry, 'task:update', {
         taskId: task.id,
         status: task.status,
@@ -126,7 +128,8 @@ export async function startServer(rootDir, options = {}) {
         startedAt: task.startedAt,
         finishedAt: task.finishedAt,
         pools,
-        counts: scheduler.snapshot().counts,
+        counts: snapNow.counts,
+        runStatus: snapNow.status,
       });
     });
 
@@ -138,10 +141,20 @@ export async function startServer(rootDir, options = {}) {
     scheduler.on('run:resumed', () => broadcast(entry, 'run:resumed', { paused: false }));
 
     scheduler.on('run:complete', (snap) => {
-      const html = renderHtmlReport(snap, logStore);
-      snap.reportHtmlPath = logStore.writeHtmlReport(html);
-      logStore.writeRunJson(snap);
+      try {
+        const html = renderHtmlReport(snap, logStore);
+        snap.reportHtmlPath = logStore.writeHtmlReport(html);
+        logStore.writeRunJson(snap);
+      } catch {
+        // Never allow report rendering error to block run:complete broadcast
+      }
       broadcast(entry, 'run:complete', snap);
+      for (const client of entry.sseClients) {
+        try {
+          client.end();
+        } catch {}
+      }
+      entry.sseClients.clear();
     });
 
     // Fire asynchronously
@@ -257,9 +270,15 @@ export async function startServer(rootDir, options = {}) {
             Connection: 'keep-alive',
           });
           if (entry) {
-            res.write(`event: snapshot\ndata: ${JSON.stringify(entry.scheduler.snapshot())}\n\n`);
-            entry.sseClients.add(res);
-            req.on('close', () => entry.sseClients.delete(res));
+            const snapNow = entry.scheduler.snapshot();
+            res.write(`event: snapshot\ndata: ${JSON.stringify(snapNow)}\n\n`);
+            if (snapNow.status === 'passed' || snapNow.status === 'failed') {
+              res.write(`event: run:complete\ndata: ${JSON.stringify(snapNow)}\n\n`);
+              res.end();
+            } else {
+              entry.sseClients.add(res);
+              req.on('close', () => entry.sseClients.delete(res));
+            }
           } else {
             const p = path.join(runsBaseDir, runId, 'run.json');
             if (fileExists(p)) {
@@ -268,6 +287,25 @@ export async function startServer(rootDir, options = {}) {
             res.end();
           }
           return;
+        }
+
+        if (method === 'GET' && sub === 'failure-handoff') {
+          const tailLines = Number.parseInt(url.searchParams.get('tailLines') || '25', 10) || 25;
+          let snap = entry ? entry.scheduler.snapshot() : null;
+          if (!snap) {
+            const p = path.join(runsBaseDir, runId, 'run.json');
+            if (fileExists(p)) snap = JSON.parse(fs.readFileSync(p, 'utf8'));
+          }
+          if (!snap) return sendJson(res, 404, { error: 'Run not found' });
+          const store = entry ? entry.logStore : new RunLogStore(rootDir, runId, { logDir: options.logDir });
+          const markdown = buildFailureHandoff(snap, store, { tailLines });
+          if (!entry) store.close();
+          return sendJson(res, 200, {
+            runId,
+            failedCount: snap.counts?.failed || 0,
+            blockedCount: snap.counts?.blocked || 0,
+            markdown,
+          });
         }
 
         if (method === 'GET' && sub === 'report') {

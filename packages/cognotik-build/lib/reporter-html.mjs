@@ -9,6 +9,7 @@
  */
 
 import { escapeHtml } from './utils.mjs';
+import { buildFailureHandoff } from './failure-report.mjs';
 
 function buildEmbeddedPayload(snap, logStore) {
   const logs = {};
@@ -22,6 +23,7 @@ function buildEmbeddedPayload(snap, logStore) {
   return {
     run: snap,
     logs,
+    failureHandoff: (snap.counts?.failed || 0) > 0 ? buildFailureHandoff(snap, logStore) : '',
   };
 }
 
@@ -192,6 +194,7 @@ export function renderHtmlReport(snap, logStore) {
     <span id="run-meta" class="meta-line"></span>
   </div>
   <div class="controls">
+    <button class="btn" id="copy-handoff" style="display:none;border-color:var(--fail);color:var(--fail);">Copy Failure Handoff</button>
     <button class="btn" id="theme-toggle">Toggle Theme</button>
   </div>
 </header>
@@ -309,6 +312,21 @@ export function renderHtmlReport(snap, logStore) {
   pill.className = 'pill ' + run.status;
   document.getElementById('run-meta').textContent =
     run.runId + (run.gitSha ? ' · git ' + run.gitSha : '') + (run.dryRun ? ' · DRY-RUN' : '');
+
+  // Failure handoff copy button
+  if (data.failureHandoff) {
+    const hb = document.getElementById('copy-handoff');
+    hb.style.display = 'inline-block';
+    hb.addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(data.failureHandoff);
+        hb.textContent = 'Copied Handoff!';
+        setTimeout(() => { hb.textContent = 'Copy Failure Handoff'; }, 1500);
+      } else {
+        window.prompt('Copy failure handoff report:', data.failureHandoff);
+      }
+    });
+  }
 
   // Theme toggle
   document.getElementById('theme-toggle').addEventListener('click', () => {

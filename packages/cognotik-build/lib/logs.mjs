@@ -25,6 +25,7 @@ export class RunLogStore {
     this.eventsPath = path.join(this.runDir, 'events.ndjson');
     this.runJsonPath = path.join(this.runDir, 'run.json');
     this.failedLogPath = path.join(this.runDir, 'failed.log');
+    this.failureHandoffPath = path.join(this.runDir, 'failure-handoff.md');
     this.reportHtmlPath = path.join(this.runDir, 'report.html');
     this.latestReportPath = path.join(rootDir, 'reports', 'build-latest.html');
     this.keepRuns = options.keepRuns ?? 15;
@@ -125,6 +126,12 @@ export class RunLogStore {
     }
     fs.writeFileSync(this.failedLogPath, chunks.join('\n'), 'utf8');
     return this.failedLogPath;
+  }
+
+  writeFailureHandoff(markdown) {
+    if (!markdown) return null;
+    fs.writeFileSync(this.failureHandoffPath, markdown, 'utf8');
+    return this.failureHandoffPath;
   }
 
   writeHtmlReport(html) {

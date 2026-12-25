@@ -12,9 +12,10 @@ export function formatStepCommand(step) {
   return [step.cmd, ...(step.args || [])].join(' ');
 }
 
-export async function runStep(step, { cwd, env = {}, dryRun = false, signal, onChunk }) {
+export async function runStep(step, { cwd, env = {}, dryRun = false, signal, defaultTimeoutMs = 300_000, onChunk }) {
   const stepCwd = step.cwd || cwd;
   const cmdStr = formatStepCommand(step);
+  const timeoutMs = step.timeoutMs ?? defaultTimeoutMs;
 
   if (dryRun) {
     onChunk?.('stdout', `[dry-run] (cd ${stepCwd} && ${cmdStr})\n`);
@@ -92,14 +93,14 @@ export async function runStep(step, { cwd, env = {}, dryRun = false, signal, onC
       }
     }
 
-    if (step.timeoutMs && step.timeoutMs > 0) {
+    if (timeoutMs && timeoutMs > 0) {
       timer = setTimeout(() => {
-        onChunk?.('stderr', `\n[cbuild] Step timed out after ${step.timeoutMs}ms\n`);
+        onChunk?.('stderr', `\n[cbuild] Step timed out after ${Math.round(timeoutMs / 1000)}s\n`);
         killTree('SIGTERM');
         setTimeout(() => {
           if (!settled) killTree('SIGKILL');
         }, 3000).unref();
-      }, step.timeoutMs);
+      }, timeoutMs);
       timer.unref();
     }
 
@@ -127,7 +128,7 @@ export async function runStep(step, { cwd, env = {}, dryRun = false, signal, onC
 }
 
 export async function runTaskSteps(task, context) {
-  const { dryRun, signal, logStore, onChunk, extraEnv } = context;
+  const { dryRun, signal, logStore, onChunk, extraEnv, defaultTimeoutMs } = context;
 
   for (let i = 0; i < task.steps.length; i++) {
     const step = task.steps[i];
@@ -135,11 +136,15 @@ export async function runTaskSteps(task, context) {
     const emitted = logStore.appendTaskLog(task.id, 'stdout', header);
     onChunk?.(task.id, 'stdout', emitted.redacted, emitted.plain);
 
+    const taskDefaultTimeout =
+      defaultTimeoutMs ?? (task.task === 'demo' || task.task === 'crawl' ? 1_800_000 : task.task === 'build' || task.task === 'install' ? 600_000 : 300_000);
+
     const res = await runStep(step, {
       cwd: task.cwd,
       env: { ...(task.env || {}), ...(extraEnv || {}) },
       dryRun,
       signal,
+      defaultTimeoutMs: taskDefaultTimeout,
       onChunk: (streamName, chunk) => {
         const saved = logStore.appendTaskLog(task.id, streamName, chunk);
         onChunk?.(task.id, streamName, saved.redacted, saved.plain);

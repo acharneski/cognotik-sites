@@ -164,6 +164,7 @@
         <div class="row">
           <button class="btn" id="btn-pause" disabled>Pause</button>
           <button class="btn" id="btn-retry" disabled>Retry Failed</button>
+          <button class="btn danger" id="btn-handoff" style="display:none;">Copy Failure Handoff</button>
           <button class="btn danger" id="btn-cancel" disabled>Cancel Run</button>
           <a class="btn" id="btn-report" href="#" target="_blank" style="display:none;text-decoration:none;">Open HTML Report</a>
         </div>
@@ -226,7 +227,26 @@
   let activeRun = null;
   let selectedTaskId = null;
   let sse = null;
+  let pollTimer = null;
   const taskLogs = new Map();
+
+  async function copyFailureHandoff(runId, btnEl) {
+    try {
+      const res = await api('/api/runs/' + encodeURIComponent(runId) + '/failure-handoff');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(res.markdown);
+        if (btnEl) {
+          const prev = btnEl.textContent;
+          btnEl.textContent = 'Copied Handoff!';
+          setTimeout(() => { btnEl.textContent = prev; }, 1500);
+        }
+      } else {
+        window.prompt('Copy failure handoff report:', res.markdown);
+      }
+    } catch (err) {
+      alert('Failed to build handoff report: ' + err.message);
+    }
+  }
 
   function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function fmtMs(ms) {
@@ -319,14 +339,33 @@
     connectRun(res.runId);
   });
 
+  function stopPoll() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function reconcileStatus(run) {
+    if (!run || !run.tasks) return;
+    const c = { total: run.tasks.length, queued: 0, running: 0, passed: 0, failed: 0, blocked: 0, skipped: 0, cancelled: 0 };
+    for (const t of run.tasks) c[t.status] = (c[t.status] || 0) + 1;
+    run.counts = c;
+    // Never show RUNNING when zero tasks are actually running and run isn't paused
+    if (run.status === 'running' && c.running === 0 && !run.paused) {
+      if (run.finishedAt || c.queued === 0 || (c.passed + c.failed + c.blocked + c.skipped + c.cancelled + c.queued === c.total && !sse)) {
+        run.status = (c.failed > 0 || c.cancelled > 0) ? 'failed' : 'passed';
+      }
+    }
+  }
+
   function connectRun(runId) {
     if (sse) { sse.close(); sse = null; }
+    stopPoll();
     activeRunId = runId;
     taskLogs.clear();
     selectedTaskId = null;
     sse = new EventSource('/api/runs/' + encodeURIComponent(runId) + '/stream');
     sse.addEventListener('snapshot', (e) => {
       activeRun = JSON.parse(e.data);
+      reconcileStatus(activeRun);
       renderLiveRun();
     });
     sse.addEventListener('task:update', (e) => {
@@ -336,6 +375,8 @@
       if (t) Object.assign(t, u);
       if (u.pools) activeRun.pools = u.pools;
       if (u.counts) activeRun.counts = u.counts;
+      if (u.runStatus) activeRun.status = u.runStatus;
+      reconcileStatus(activeRun);
       renderLiveRun();
     });
     sse.addEventListener('task:log', (e) => {
@@ -348,25 +389,48 @@
         term.scrollTop = term.scrollHeight;
       }
     });
-    sse.addEventListener('run:paused', () => { if (activeRun) { activeRun.paused = true; renderLiveRun(); } });
-    sse.addEventListener('run:resumed', () => { if (activeRun) { activeRun.paused = false; renderLiveRun(); } });
+    sse.addEventListener('run:paused', () => { if (activeRun) { activeRun.paused = true; activeRun.status = 'paused'; renderLiveRun(); } });
+    sse.addEventListener('run:resumed', () => { if (activeRun) { activeRun.paused = false; activeRun.status = 'running'; renderLiveRun(); } });
     sse.addEventListener('run:complete', (e) => {
       activeRun = JSON.parse(e.data);
+      if (sse) { sse.close(); sse = null; }
+      stopPoll();
+      reconcileStatus(activeRun);
       renderLiveRun();
     });
+
+    // Fallback reconciliation poll every 2.5s so UI can never stay stuck in RUNNING
+    pollTimer = setInterval(async () => {
+      if (!activeRunId) return stopPoll();
+      try {
+        const fresh = await api('/api/runs/' + encodeURIComponent(activeRunId));
+        activeRun = fresh;
+        reconcileStatus(activeRun);
+        renderLiveRun();
+        if (activeRun.status === 'passed' || activeRun.status === 'failed') {
+          if (sse) { sse.close(); sse = null; }
+          stopPoll();
+        }
+      } catch {}
+    }, 2500);
   }
 
   function renderLiveRun() {
     if (!activeRun) return;
+    reconcileStatus(activeRun);
     const r = activeRun;
-    const running = r.status === 'running' || r.status === 'paused';
+    const running = (r.status === 'running' && r.counts.running > 0) || r.status === 'paused';
     document.getElementById('active-run-title').textContent =
-      r.runId + ' — ' + r.status.toUpperCase() + ' (' + r.counts.passed + '/' + r.counts.total + ' passed, ' + r.counts.failed + ' failed)';
+      r.runId + ' — ' + r.status.toUpperCase() +
+      ' (' + r.counts.running + ' running, ' + r.counts.passed + '/' + r.counts.total + ' passed, ' +
+      r.counts.failed + ' failed, ' + r.counts.queued + ' queued)';
 
     document.getElementById('btn-pause').disabled = !running;
     document.getElementById('btn-pause').textContent = r.paused ? 'Resume' : 'Pause';
     document.getElementById('btn-cancel').disabled = !running;
     document.getElementById('btn-retry').disabled = running || (r.counts.failed + r.counts.blocked === 0);
+    const handoffBtn = document.getElementById('btn-handoff');
+    handoffBtn.style.display = r.counts.failed > 0 ? 'inline-block' : 'none';
     const rep = document.getElementById('btn-report');
     if (!running) {
       rep.style.display = 'inline-block';
@@ -381,15 +445,19 @@
         .join('');
     }
 
+    const rank = { running: 0, failed: 1, blocked: 2, queued: 3, cancelled: 4, passed: 5, skipped: 6 };
+    const sortedTasks = r.tasks.slice().sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.id.localeCompare(b.id));
+    const now = Date.now();
     const listEl = document.getElementById('live-tasks');
-    listEl.innerHTML = r.tasks.map(t =>
-      '<div class="task-item' + (t.id === selectedTaskId ? ' sel' : '') + '" data-id="' + esc(t.id) + '">' +
-      '<span class="badge ' + t.status + '">' + t.status + '</span>' +
-      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(t.id) + '">' + esc(t.id) + '</span>' +
-      '<span class="muted" style="text-align:right;">' + fmtMs(t.durationMs) + '</span>' +
-      (t.status === 'running' ? '<button class="btn danger" style="padding:2px 6px;font-size:10px;" data-kill="' + esc(t.id) + '">Stop</button>' : '<span></span>') +
-      '</div>'
-    ).join('');
+    listEl.innerHTML = sortedTasks.map(t => {
+      const dur = t.status === 'running' && t.startedAt ? (now - t.startedAt) : t.durationMs;
+      return '<div class="task-item' + (t.id === selectedTaskId ? ' sel' : '') + '" data-id="' + esc(t.id) + '">' +
+        '<span class="badge ' + t.status + '">' + t.status + '</span>' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(t.id) + '">' + esc(t.id) + '</span>' +
+        '<span class="muted" style="text-align:right;">' + fmtMs(dur) + '</span>' +
+        (t.status === 'running' ? '<button class="btn danger" style="padding:2px 6px;font-size:10px;" data-kill="' + esc(t.id) + '">Stop</button>' : '<span></span>') +
+        '</div>';
+    }).join('');
 
     listEl.querySelectorAll('.task-item').forEach(el => {
       el.addEventListener('click', async (ev) => {
@@ -419,6 +487,9 @@
   document.getElementById('btn-cancel').addEventListener('click', async () => {
     if (!activeRunId) return;
     await api('/api/runs/' + encodeURIComponent(activeRunId) + '/cancel', { method: 'POST' });
+  });
+  document.getElementById('btn-handoff').addEventListener('click', (e) => {
+    if (activeRunId) copyFailureHandoff(activeRunId, e.target);
   });
   document.getElementById('btn-retry').addEventListener('click', async () => {
     if (!activeRunId) return;
@@ -497,6 +568,7 @@
       '<td class="mono">' + (r.counts.passed || 0) + '✓ ' + (r.counts.failed || 0) + '✗ ' + (r.counts.blocked || 0) + '⊘</td>' +
       '<td class="mono">' + fmtMs(r.durationMs) + '</td>' +
       '<td class="row"><button class="btn" data-open-run="' + esc(r.runId) + '">Inspect</button>' +
+      (r.counts.failed > 0 ? '<button class="btn danger" data-handoff-run="' + esc(r.runId) + '">Copy Handoff</button>' : '') +
       '<a class="btn" href="/api/runs/' + encodeURIComponent(r.runId) + '/report" target="_blank" style="text-decoration:none;">HTML</a></td></tr>'
     ).join('');
     document.querySelectorAll('[data-open-run]').forEach(btn => {
@@ -504,6 +576,9 @@
         connectRun(btn.dataset.openRun);
         document.querySelector('.tab[data-view="mission"]').click();
       });
+    });
+    document.querySelectorAll('[data-handoff-run]').forEach(btn => {
+      btn.addEventListener('click', () => copyFailureHandoff(btn.dataset.handoffRun, btn));
     });
   }
   document.getElementById('hist-refresh').addEventListener('click', loadHistory);

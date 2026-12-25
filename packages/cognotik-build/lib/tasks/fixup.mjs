@@ -52,7 +52,7 @@ export function resolveFixupTask(mod) {
 
   if (mod.markers.hasCargo) {
     steps.push({ label: 'cargo fmt', cmd: 'cargo', args: ['fmt'] });
-    locks.add('pool:cargo');
+    locks.add('pool:cpu');
   }
 
   // Fallback to existing root fixup.sh (--no-recurse) if no native scripts were matched

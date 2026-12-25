@@ -13,17 +13,22 @@
 import os from 'node:os';
 import { EventEmitter } from 'node:events';
 import { runTaskSteps } from './runner.mjs';
+import { buildFailureHandoff } from './failure-report.mjs';
 
 export function defaultPoolLimits(overrides = {}) {
   const cpus = os.cpus().length || 4;
   const totalMemGb = os.totalmem() / 1024 ** 3;
+  const pos = (v, fallback) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : fallback;
+  };
   return {
-    cpu: overrides.cpu ?? Math.max(1, Math.min(cpus - 1, 6)),
-    cargo: overrides.cargo ?? 1,
-    'pkg-install': overrides['pkg-install'] ?? 3,
-    browser: overrides.browser ?? (totalMemGb < 16 ? 1 : 2),
-    aws: overrides.aws ?? 4,
-    llm: overrides.llm ?? 2,
+    cpu: pos(overrides.cpu, Math.max(1, Math.min(cpus - 1, 6))),
+    cargo: pos(overrides.cargo, 1),
+    'pkg-install': pos(overrides['pkg-install'], 3),
+    browser: pos(overrides.browser, totalMemGb < 16 ? 1 : 2),
+    aws: pos(overrides.aws, 4),
+    llm: pos(overrides.llm, 2),
   };
 }
 
@@ -479,17 +484,25 @@ export class BuildScheduler extends EventEmitter {
 
   _checkDone() {
     if (this._activeCount > 0) return;
+    if (this.paused && !this.cancelled) return;
+
+    // Try pumping once more in case a lock just freed
+    if (!this.cancelled) {
+      this._pump();
+      if (this._activeCount > 0) return;
+    }
+
+    // No tasks are running and nothing else can be scheduled -> resolve any remaining queued tasks
     for (const st of this.states.values()) {
-      if (st.status === 'queued' || st.status === 'running') {
-        // Could still be paused with queued tasks
-        if (this.paused && !this.cancelled) return;
-        // Deadlock safety: if queued with unsatisfied deps that are somehow still queued (cycle)
-        if (!this.paused) {
-          st.status = 'blocked';
-          st.blockedBy = 'dependency-cycle';
-          st.finishedAt = Date.now();
-          this._emitTaskUpdate(st);
-        }
+      if (st.status === 'queued') {
+        const failedDep = (st.dependsOn || []).find((d) => {
+          const ds = this.states.get(d);
+          return ds && (ds.status === 'failed' || ds.status === 'blocked' || ds.status === 'cancelled');
+        });
+        st.status = 'blocked';
+        st.blockedBy = failedDep || 'unschedulable';
+        st.finishedAt = Date.now();
+        this._emitTaskUpdate(st);
       }
     }
     if (this._finishedAt) return;
@@ -498,6 +511,9 @@ export class BuildScheduler extends EventEmitter {
     const failedTasks = snap.tasks.filter((t) => t.status === 'failed');
     const failedLogPath = this.logStore.writeFailedLog(failedTasks);
     snap.failedLogPath = failedLogPath;
+    if (failedTasks.length > 0) {
+      snap.failureHandoffPath = this.logStore.writeFailureHandoff(buildFailureHandoff(snap, this.logStore));
+    }
     this.logStore.writeRunJson(snap);
     this.logStore.recordEvent('run:complete', { status: snap.status, counts: snap.counts, durationMs: snap.durationMs });
     this.logStore.close();

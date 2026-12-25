@@ -118,6 +118,9 @@ export function printRunSummary(snap, logStore, { tailLines = 30 } = {}) {
     if (snap.failedLogPath) {
       console.log(`\n${c.yellow}Combined failed logs:${c.reset} ${snap.failedLogPath}`);
     }
+    if (snap.failureHandoffPath) {
+      console.log(`${c.yellow}Failure handoff (MD):${c.reset} ${snap.failureHandoffPath}`);
+    }
   }
 
   if (snap.reportHtmlPath) {

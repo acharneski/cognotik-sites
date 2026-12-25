@@ -172,6 +172,11 @@ test('scheduler enforces mutexes, runs independent branches in parallel, fails a
   assert.ok(idxEndA < idxStartC || idxEndC < idxStartA, `mutex:repo:repoA must serialize a and c: ${order}`);
 
   assert.ok(fs.existsSync(snap.failedLogPath), 'failed.log written');
+  assert.ok(fs.existsSync(snap.failureHandoffPath), 'failure-handoff.md written');
+  const handoffMd = fs.readFileSync(snap.failureHandoffPath, 'utf8');
+  assert.ok(handoffMd.includes('## FAILED: `b:build`'));
+  assert.ok(handoffMd.includes('boom in b'));
+  assert.ok(handoffMd.includes('Blocked Downstream Tasks'));
   const html = renderHtmlReport(snap, logStore);
   const reportPath = logStore.writeHtmlReport(html);
   assert.ok(fs.existsSync(reportPath));
@@ -266,6 +271,12 @@ test('hosted realtime server serves UI, enforces token auth, plans, and runs dry
     const repRes = await fetch(srv.url + '/api/runs/' + encodeURIComponent(runId) + '/report');
     assert.equal(repRes.status, 200);
     assert.ok((await repRes.text()).includes('cbuild Run Report'));
+
+    const handoffRes = await fetch(srv.url + '/api/runs/' + encodeURIComponent(runId) + '/failure-handoff');
+    assert.equal(handoffRes.status, 200);
+    const handoffJson = await handoffRes.json();
+    assert.equal(handoffJson.failedCount, 0);
+    assert.ok(handoffJson.markdown.includes('No Failures'));
   } finally {
     await srv.close();
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -1,8 +1,10 @@
 /**
  * scripts/audit-report-html.mjs
  *
- * Generates a self-contained, interactive HTML health dashboard
- * from the JSON audit payload produced by scripts/audit-modules.mjs.
+ * Generates a static, interactive HTML health dashboard viewer driven by an
+ * external JSON audit payload (default: module-health.json) produced by
+ * scripts/audit-modules.mjs. Optionally supports embedding JSON inline when
+ * `embedReport` is provided.
  */
 
 function escapeHtml(str) {
@@ -26,9 +28,25 @@ function safeJsonEmbed(data) {
     .replaceAll('\u2029', '\\u2029');
 }
 
-export function renderHtmlReport(report) {
-  const title = `Uberrepo Module Health Audit — ${report.meta.rootName}`;
-  const embeddedData = safeJsonEmbed(report);
+/**
+ * Render the HTML report viewer.
+ *
+ * @param {object} [options]
+ * @param {string} [options.dataUrl='module-health.json'] Default relative URL to fetch JSON data from.
+ * @param {object|null} [options.embedReport=null] Optional report object to embed inline (--embed mode).
+ */
+export function renderHtmlReport(options = {}) {
+  // Backwards-compatible support for callers passing a raw report object directly
+  const isLegacyReportArg = options && typeof options === 'object' && Array.isArray(options.modules) && options.meta;
+  const dataUrl = isLegacyReportArg ? 'module-health.json' : (options.dataUrl || 'module-health.json');
+  const embedReport = isLegacyReportArg ? options : (options.embedReport || null);
+
+  const title = embedReport?.meta?.rootName
+    ? `Uberrepo Module Health Audit — ${embedReport.meta.rootName}`
+    : 'Uberrepo Module Health Audit';
+  const embeddedScript = embedReport
+    ? `\n  <script id="audit-data" type="application/json">${safeJsonEmbed(embedReport)}</script>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -480,6 +498,58 @@ export function renderHtmlReport(report) {
       color: var(--text-muted);
     }
 
+    .status-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .status-banner.visible { display: block; }
+    .status-banner.error { border-color: var(--crit); }
+    .status-banner h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .status-banner p {
+      margin: 0 0 10px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .status-banner code {
+      font-family: var(--mono);
+      background: var(--bg);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .status-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 23, 0.78);
+      border: 3px dashed var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      pointer-events: none;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .drop-overlay.active { display: flex; }
+
     .footer {
       margin-top: 18px;
       font-size: 12px;
@@ -497,21 +567,27 @@ export function renderHtmlReport(report) {
     }
   </style>
 </head>
-<body>
+<body data-report-url="${escapeHtml(dataUrl)}">
+  <div class="drop-overlay" id="drop-overlay">Drop module-health.json to load report</div>
+  <input type="file" id="file-input" accept=".json,application/json" style="display:none;" />
   <div class="container">
     <header class="header">
       <div>
         <h1>
           <span>Module Health Audit</span>
-          <span class="badge badge-accent" id="hdr-root-name"></span>
+          <span class="badge badge-accent" id="hdr-root-name">Loading…</span>
         </h1>
         <div class="meta-line" id="hdr-meta"></div>
       </div>
       <div class="header-actions">
+        <button class="btn" id="btn-load-file" title="Open a local module-health.json file">Load JSON…</button>
+        <button class="btn" id="btn-reload" title="Re-fetch report JSON">Reload</button>
         <button class="btn" id="btn-expand-all" title="Expand or collapse all rows">Expand All</button>
         <button class="btn" id="btn-theme" title="Toggle light/dark theme">Light Mode</button>
       </div>
     </header>
+
+    <section class="status-banner" id="status-banner" role="status"></section>
 
     <section class="kpi-grid" id="kpi-grid"></section>
 
@@ -547,13 +623,17 @@ export function renderHtmlReport(report) {
     </div>
 
     <footer class="footer" id="footer"></footer>
-  </div>
-
-  <script id="audit-data" type="application/json">${embeddedData}</script>
+  </div>${embeddedScript}
   <script>
     (function () {
-      const REPORT = JSON.parse(document.getElementById('audit-data').textContent);
-      const MODULES = REPORT.modules || [];
+      let REPORT = null;
+      let MODULES = [];
+      let DATA_SOURCE = '';
+
+      const params = new URLSearchParams(window.location.search);
+      const queryDataUrl = params.get('data');
+      const defaultDataUrl = document.body.dataset.reportUrl || 'module-health.json';
+      let currentDataUrl = queryDataUrl || defaultDataUrl;
 
       const state = {
         search: '',
@@ -690,17 +770,22 @@ export function renderHtmlReport(report) {
       }
 
       function renderHeader() {
-        document.getElementById('hdr-root-name').textContent = REPORT.meta.rootName;
-        const rate = REPORT.meta.rateLimit
+        if (!REPORT) return;
+        const rootName = REPORT.meta?.rootName || 'Report';
+        document.title = 'Uberrepo Module Health Audit — ' + rootName;
+        document.getElementById('hdr-root-name').textContent = rootName;
+        const rate = REPORT.meta?.rateLimit
           ? \`API Quota: <code>\${REPORT.meta.rateLimit.remaining}/\${REPORT.meta.rateLimit.limit}</code>\`
           : '';
-        const mode = REPORT.meta.offline ? '<span>Mode: <code>offline (local only)</code></span>' : '';
+        const mode = REPORT.meta?.offline ? '<span>Mode: <code>offline (local only)</code></span>' : '';
+        const src = DATA_SOURCE ? \`<span>Source: <code>\${esc(DATA_SOURCE)}</code></span>\` : '';
         document.getElementById('hdr-meta').innerHTML = [
-          \`<span>Generated: <code>\${esc(new Date(REPORT.meta.generatedAt).toLocaleString())}</code></span>\`,
-          \`<span>Modules: <code>\${REPORT.summary.totalModules}</code> (\${REPORT.summary.uniqueRepos} unique repos)</span>\`,
-          \`<span>Duration: <code>\${(REPORT.meta.durationMs / 1000).toFixed(1)}s</code></span>\`,
+          REPORT.meta?.generatedAt ? \`<span>Generated: <code>\${esc(new Date(REPORT.meta.generatedAt).toLocaleString())}</code></span>\` : '',
+          \`<span>Modules: <code>\${REPORT.summary?.totalModules ?? MODULES.length}</code> (\${REPORT.summary?.uniqueRepos ?? 0} unique repos)</span>\`,
+          typeof REPORT.meta?.durationMs === 'number' ? \`<span>Duration: <code>\${(REPORT.meta.durationMs / 1000).toFixed(1)}s</code></span>\` : '',
           rate,
           mode,
+          src,
         ].filter(Boolean).join('');
       }
 
@@ -1021,7 +1106,88 @@ export function renderHtmlReport(report) {
         \`;
       }
 
+      function showStatus(html, { isError = false } = {}) {
+        const banner = document.getElementById('status-banner');
+        banner.innerHTML = html;
+        banner.classList.add('visible');
+        banner.classList.toggle('error', isError);
+      }
+
+      function hideStatus() {
+        const banner = document.getElementById('status-banner');
+        banner.classList.remove('visible', 'error');
+        banner.innerHTML = '';
+      }
+
+      function loadReportData(data, sourceLabel) {
+        if (!data || !Array.isArray(data.modules)) {
+          throw new Error('Invalid audit report JSON: missing "modules" array.');
+        }
+        REPORT = data;
+        MODULES = data.modules;
+        DATA_SOURCE = sourceLabel;
+        hideStatus();
+        renderAll();
+      }
+
+      async function fetchReport(url) {
+        currentDataUrl = url;
+        document.getElementById('hdr-root-name').textContent = 'Loading…';
+        showStatus(\`<h2>Loading report data…</h2><p>Fetching <code>\${esc(url)}</code></p>\`);
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(\`HTTP \${res.status} \${res.statusText || ''}\`.trim());
+          }
+          const data = await res.json();
+          loadReportData(data, url);
+        } catch (err) {
+          const isFileProto = window.location.protocol === 'file:';
+          const hint = isFileProto
+            ? '<p>Browsers block <code>fetch()</code> for local <code>file://</code> pages. Serve this directory over HTTP (e.g. <code>npx serve reports</code> or <code>python3 -m http.server</code>), or open the JSON file directly below.</p>'
+            : '<p>Verify that the JSON file exists at the configured path, pass <code>?data=path/to/module-health.json</code>, or load a local JSON file below.</p>';
+          document.getElementById('hdr-root-name').textContent = 'Not Loaded';
+          showStatus(
+            \`<h2>Unable to load audit JSON</h2>
+            <p>Failed to load <code>\${esc(url)}</code>: \${esc(err.message || String(err))}</p>
+            \${hint}
+            <div class="status-actions">
+              <button class="btn active" id="btn-status-open">Open JSON File…</button>
+              <button class="btn" id="btn-status-retry">Retry Fetch</button>
+            </div>\`,
+            { isError: true }
+          );
+          document.getElementById('btn-status-open')?.addEventListener('click', () => {
+            document.getElementById('file-input').click();
+          });
+          document.getElementById('btn-status-retry')?.addEventListener('click', () => {
+            fetchReport(currentDataUrl);
+          });
+        }
+      }
+
+      function loadFileObject(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            loadReportData(parsed, file.name);
+          } catch (err) {
+            showStatus(
+              \`<h2>Invalid JSON file</h2><p>Could not parse <code>\${esc(file.name)}</code>: \${esc(err.message || String(err))}</p>\`,
+              { isError: true }
+            );
+          }
+        };
+        reader.onerror = () => {
+          showStatus(\`<h2>File read error</h2><p>Could not read <code>\${esc(file.name)}</code>.</p>\`, { isError: true });
+        };
+        reader.readAsText(file);
+      }
+
       function renderAll() {
+        if (!REPORT) return;
         renderHeader();
         renderKpis();
         renderControls();
@@ -1029,7 +1195,45 @@ export function renderHtmlReport(report) {
       }
 
       // Event Listeners
+      document.getElementById('btn-load-file').addEventListener('click', () => {
+        document.getElementById('file-input').click();
+      });
+
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) loadFileObject(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reload').addEventListener('click', () => {
+        fetchReport(currentDataUrl);
+      });
+
+      let dragDepth = 0;
+      const dropOverlay = document.getElementById('drop-overlay');
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          dragDepth++;
+          dropOverlay.classList.add('active');
+        }
+      });
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropOverlay.classList.remove('active');
+      });
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropOverlay.classList.remove('active');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) loadFileObject(file);
+      });
+
       document.getElementById('kpi-grid').addEventListener('click', (e) => {
+        if (!REPORT) return;
         const card = e.target.closest('.kpi-card');
         if (!card) return;
         const k = card.dataset.kpi;
@@ -1128,7 +1332,17 @@ export function renderHtmlReport(report) {
         }
       });
 
-      renderAll();
+      // Initial load: explicit ?data= URL wins, then embedded JSON fallback, then default JSON URL
+      const embeddedEl = document.getElementById('audit-data');
+      if (!queryDataUrl && embeddedEl && embeddedEl.textContent.trim()) {
+        try {
+          loadReportData(JSON.parse(embeddedEl.textContent), 'embedded');
+        } catch (err) {
+          showStatus(\`<h2>Embedded JSON error</h2><p>\${esc(err.message || String(err))}</p>\`, { isError: true });
+        }
+      } else {
+        fetchReport(currentDataUrl);
+      }
     })();
   </script>
 </body>

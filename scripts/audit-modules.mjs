@@ -4,19 +4,22 @@
  *
  * Recursively discovers all modules in the uberrepo's nested git submodule tree,
  * audits each project via the GitHub CLI (`gh`) and live HTTP Pages checks,
- * and generates a self-contained interactive HTML health report.
+ * writes a structured JSON audit report, and ensures a static interactive HTML
+ * viewer is available to render that JSON file.
  *
  * Usage:
  *   node scripts/audit-modules.mjs [options]
  *
  * Options:
- *   -o, --output <path>       HTML report output path (default: reports/module-health.html)
- *   --json <path>             Also write raw JSON audit payload to <path>
- *   --from-json <path>        Re-render HTML report from an existing JSON file (no API calls)
+ *   -o, --output <path>       HTML viewer output path (default: reports/module-health.html)
+ *   --json <path>             JSON audit data output path (default: sibling .json of --output, e.g. reports/module-health.json)
+ *   --json-only, --no-html    Write only the JSON audit file (do not write/update the HTML viewer)
+ *   --embed                   Embed JSON inline into the HTML file instead of loading externally
+ *   --from-json <path>        Render HTML viewer for an existing JSON file (no API calls)
  *   --filter <text>           Only audit modules whose path or repo contains <text> (case-insensitive)
  *   --concurrency <n>         Max concurrent GitHub repo audits (default: 6)
  *   --list-only               Print the discovered nested submodule tree and exit
- *   --offline                 Skip `gh` API and HTTP checks (local git audit + HTML only)
+ *   --offline                 Skip `gh` API and HTTP checks (local git audit only)
  *   --no-http                 Skip live HTTP validity probes for Pages/homepage URLs
  *   --no-root                 Exclude the root uberrepo itself from the report
  *   -h, --help                Show this help text
@@ -54,17 +57,41 @@ Usage:
   node scripts/audit-modules.mjs [options]
 
 Options:
-  -o, --output <path>   HTML report path (default: reports/module-health.html)
-  --json <path>         Save raw JSON audit data alongside HTML
-  --from-json <path>    Render HTML from a saved JSON snapshot (skip API calls)
-  --filter <text>       Filter modules by path or repo substring
-  --concurrency <n>     Parallel GitHub API workers (default: 6)
-  --list-only           Print nested submodule tree and exit
-  --offline             Local git inspection only (skip gh & HTTP)
-  --no-http             Skip live HTTP Pages/homepage validity probes
-  --no-root             Exclude the root uberrepo entry
-  -h, --help            Show this help
+  -o, --output <path>     HTML viewer path (default: reports/module-health.html)
+  --json <path>           JSON audit data path (default: sibling .json of --output)
+  --json-only, --no-html  Only write JSON audit data (skip HTML viewer)
+  --embed                 Embed JSON inline into HTML (legacy single-file mode)
+  --from-json <path>      Render HTML viewer for an existing JSON snapshot (skip API calls)
+  --filter <text>         Filter modules by path or repo substring
+  --concurrency <n>       Parallel GitHub API workers (default: 6)
+  --list-only             Print nested submodule tree and exit
+  --offline               Local git inspection only (skip gh & HTTP)
+  --no-http               Skip live HTTP Pages/homepage validity probes
+  --no-root               Exclude the root uberrepo entry
+  -h, --help              Show this help
 `.trim());
+}
+
+function deriveDefaultJsonPath(htmlPath) {
+  if (/\.html?$/i.test(htmlPath)) {
+    return htmlPath.replace(/\.html?$/i, '.json');
+  }
+  return `${htmlPath}.json`;
+}
+
+function toPosixRelative(fromDir, toFile) {
+  const rel = path.relative(fromDir, toFile);
+  return (rel || path.basename(toFile)).split(path.sep).join('/');
+}
+
+function writeIfChanged(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  if (fs.existsSync(filePath)) {
+    const existing = fs.readFileSync(filePath, 'utf8');
+    if (existing === content) return false;
+  }
+  fs.writeFileSync(filePath, content, 'utf8');
+  return true;
 }
 
 function parseArgs(argv) {
@@ -72,6 +99,8 @@ function parseArgs(argv) {
   const opts = {
     output: path.join(UBERREPO_ROOT, 'reports', 'module-health.html'),
     json: null,
+    jsonOnly: false,
+    embed: false,
     fromJson: null,
     filter: null,
     concurrency: 6,
@@ -94,6 +123,10 @@ function parseArgs(argv) {
       opts.json = path.resolve(args[++i]);
     } else if (a.startsWith('--json=')) {
       opts.json = path.resolve(a.slice('--json='.length));
+    } else if (a === '--json-only' || a === '--no-html') {
+      opts.jsonOnly = true;
+    } else if (a === '--embed') {
+      opts.embed = true;
     } else if (a === '--from-json' && args[i + 1]) {
       opts.fromJson = path.resolve(args[++i]);
     } else if (a.startsWith('--from-json=')) {
@@ -117,6 +150,10 @@ function parseArgs(argv) {
     } else {
       throw new Error(`Unknown argument: ${a}`);
     }
+  }
+
+  if (!opts.json) {
+    opts.json = deriveDefaultJsonPath(opts.output);
   }
   return opts;
 }
@@ -816,13 +853,19 @@ async function main() {
     return;
   }
 
-  // Fast path: re-render HTML from an existing JSON snapshot
+  // Fast path: render HTML viewer from an existing JSON snapshot
   if (opts.fromJson) {
     const raw = JSON.parse(fs.readFileSync(opts.fromJson, 'utf8'));
-    const html = renderHtmlReport(raw);
-    fs.mkdirSync(path.dirname(opts.output), { recursive: true });
-    fs.writeFileSync(opts.output, html, 'utf8');
-    console.log(`${c.green}Rendered HTML report from JSON:${c.reset} ${opts.output}`);
+    const dataUrl = toPosixRelative(path.dirname(opts.output), opts.fromJson);
+    const html = renderHtmlReport({
+      dataUrl,
+      embedReport: opts.embed ? raw : null,
+    });
+    const changed = writeIfChanged(opts.output, html);
+    const modeNote = opts.embed ? 'embedded JSON' : `data -> ${dataUrl}`;
+    console.log(
+      `${c.green}Rendered HTML viewer (${modeNote})${changed ? '' : ' [unchanged]'}:${c.reset} ${opts.output}`
+    );
     return;
   }
 
@@ -972,12 +1015,18 @@ async function main() {
     modules,
   };
 
-  fs.mkdirSync(path.dirname(opts.output), { recursive: true });
-  fs.writeFileSync(opts.output, renderHtmlReport(report), 'utf8');
+  fs.mkdirSync(path.dirname(opts.json), { recursive: true });
+  fs.writeFileSync(opts.json, JSON.stringify(report, null, 2), 'utf8');
 
-  if (opts.json) {
-    fs.mkdirSync(path.dirname(opts.json), { recursive: true });
-    fs.writeFileSync(opts.json, JSON.stringify(report, null, 2), 'utf8');
+  let htmlChanged = false;
+  let dataUrl = null;
+  if (!opts.jsonOnly) {
+    dataUrl = toPosixRelative(path.dirname(opts.output), opts.json);
+    const html = renderHtmlReport({
+      dataUrl,
+      embedReport: opts.embed ? report : null,
+    });
+    htmlChanged = writeIfChanged(opts.output, html);
   }
 
   const s = report.summary;
@@ -997,9 +1046,14 @@ async function main() {
         `Pages/Live: ${s.pagesHealthy} OK, ${s.pagesBroken > 0 ? c.red : c.green}${s.pagesBroken} broken${c.reset}`
     );
   }
-  console.log(`  HTML Report: ${c.cyan}${opts.output}${c.reset}`);
-  if (opts.json) {
-    console.log(`  JSON Export: ${c.cyan}${opts.json}${c.reset}`);
+  console.log(`  JSON Data:   ${c.cyan}${opts.json}${c.reset}`);
+  if (!opts.jsonOnly) {
+    const modeLabel = opts.embed
+      ? 'embedded'
+      : htmlChanged
+        ? `static viewer -> ${dataUrl}`
+        : `static viewer -> ${dataUrl}, unchanged`;
+    console.log(`  HTML Viewer: ${c.cyan}${opts.output}${c.reset} ${c.dim}(${modeLabel})${c.reset}`);
   }
 }
 

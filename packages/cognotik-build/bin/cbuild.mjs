@@ -3,7 +3,9 @@
  * cbuild — Unified Cognotik Build, Demo, Deploy, Commit, Crawl & Control Plane CLI.
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import {
   discoverWorkspace,
   serializeWorkspace,
@@ -18,6 +20,10 @@ import {
   runInteractivePrompt,
   attachInteractiveDashboard,
   startServer,
+  syncDistributeTarget,
+  PACKAGE_ROOT,
+  DscrClient,
+  findDscrBinary,
 } from '../lib/index.mjs';
 import { c, getGitInfo, makeRunId } from '../lib/utils.mjs';
 
@@ -73,7 +79,11 @@ ${c.bold}Options:${c.reset}
   --main-video-only      For demo: only run HyperFrames render.sh
   --check                For distribute: check version/hash parity without writing
   --force                For distribute/install: force reinstall/rewrite
-  --port <n>             For serve: HTTP port (default: 4173)
+  --executor <mode>      Execution backend: auto | dscr | local (default: auto)
+  --dscr-url <url>       Deep Screen daemon URL (default: http://127.0.0.1:7890)
+  --graph-id <id>        Deep Screen graph_id to attach operations to
+  --standalone           For serve: use standalone node:http server instead of dscr --plugin
+  --port <n>             For serve: HTTP port (default: 7890 for dscr, 4173 for --standalone)
   --host <addr>          For serve: bind address (default: 127.0.0.1)
   -h, --help             Show this help message
 `);
@@ -109,7 +119,13 @@ function parseCliArgs(argv) {
     check: false,
     force: false,
     syncRing: false,
-    port: 4173,
+    executor: 'auto',
+    dscrUrl: null,
+    graphId: null,
+    standalone: false,
+    target: null,
+    repoId: null,
+    port: null,
     host: '127.0.0.1',
     help: false,
     crawlArgs: [],
@@ -147,6 +163,17 @@ function parseCliArgs(argv) {
     else if (a === '--check') opts.check = true;
     else if (a === '--force') opts.force = true;
     else if (a === '--sync-ring') opts.syncRing = true;
+    else if (a === '--standalone') opts.standalone = true;
+    else if (a === '--executor') { opts.executor = nextVal(i, a); i++; }
+    else if (a.startsWith('--executor=')) opts.executor = a.slice(11);
+    else if (a === '--dscr-url') { opts.dscrUrl = nextVal(i, a); i++; }
+    else if (a.startsWith('--dscr-url=')) opts.dscrUrl = a.slice(11);
+    else if (a === '--graph-id') { opts.graphId = nextVal(i, a); i++; }
+    else if (a.startsWith('--graph-id=')) opts.graphId = a.slice(11);
+    else if (a === '--target') { opts.target = nextVal(i, a); i++; }
+    else if (a.startsWith('--target=')) opts.target = a.slice(9);
+    else if (a === '--repo-id') { opts.repoId = nextVal(i, a); i++; }
+    else if (a.startsWith('--repo-id=')) opts.repoId = a.slice(10);
     else if (a === '--root') { opts.root = path.resolve(nextVal(i, a)); i++; }
     else if (a.startsWith('--root=')) opts.root = path.resolve(a.slice(7));
     else if (a === '--only') { opts.only.push(...nextVal(i, a).split(',').filter(Boolean)); i++; }
@@ -183,14 +210,85 @@ async function main() {
     return;
   }
 
-  // `cbuild serve`
+  // Internal OS-executable step helper (`cbuild _internal distribute-sync --target <dir>`)
+  if (opts.tasks[0] === '_internal' && opts.tasks[1] === 'distribute-sync') {
+    if (!opts.target) {
+      throw new Error('_internal distribute-sync requires --target <path>');
+    }
+    const res = syncDistributeTarget(path.resolve(opts.target), {
+      checkOnly: opts.check,
+      force: opts.force,
+      repoId: opts.repoId || undefined,
+    });
+    if (!res.ok) process.exitCode = res.code || 1;
+    return;
+  }
+
+  // `cbuild serve` — prefers Deep Screen (`dscr daemon start --plugin <pkg>/plugin`)
   if (opts.tasks[0] === 'serve') {
+    const pluginDir = path.join(PACKAGE_ROOT, 'plugin');
+    const useDscr = !opts.standalone && fs.existsSync(path.join(pluginDir, 'index.html'));
+    if (useDscr) {
+      const dscrPort = opts.port ?? 7890;
+      const dscrUrl = opts.dscrUrl || `http://${opts.host}:${dscrPort}`;
+      const probe = new DscrClient({ url: dscrUrl });
+      const health = await probe.health();
+      if (health?.ok) {
+        const mounted = Array.isArray(health.plugins) && health.plugins.some((p) => p.id === 'cbuild');
+        if (mounted) {
+          console.log(`${c.bold}${c.cyan}cbuild Control Plane (Deep Screen Plugin)${c.reset} already running at ${c.bold}${dscrUrl}/plugins/cbuild/${c.reset}`);
+          return;
+        }
+        console.log(`${c.yellow}Deep Screen is already running on ${dscrUrl} without the cbuild plugin mounted.${c.reset}`);
+        console.log(`Restart it with: ${c.cyan}dscr daemon start --plugin ${pluginDir} --default-ui cbuild${c.reset}`);
+        console.log(`Or pass ${c.cyan}--port <other>${c.reset} / ${c.cyan}--standalone${c.reset}.`);
+        process.exitCode = 1;
+        return;
+      }
+
+      const dscrBin = findDscrBinary(opts.root);
+      if (dscrBin) {
+        console.log(`${c.bold}${c.cyan}Launching Deep Screen with cbuild UI plugin...${c.reset}`);
+        const child = spawn(
+          dscrBin,
+          [
+            'daemon',
+            'start',
+            '--host',
+            opts.host,
+            '--port',
+            String(dscrPort),
+            '--plugin',
+            pluginDir,
+            '--default-ui',
+            'cbuild',
+          ],
+          { cwd: opts.root, stdio: 'inherit' }
+        );
+        const forward = (sig) => {
+          try {
+            child.kill(sig);
+          } catch {}
+        };
+        process.on('SIGINT', () => forward('SIGINT'));
+        process.on('SIGTERM', () => forward('SIGTERM'));
+        await new Promise((resolve) => {
+          child.on('exit', (code) => {
+            if (code && code !== 0) process.exitCode = code;
+            resolve();
+          });
+        });
+        return;
+      }
+      console.log(`${c.yellow}dscr binary not found; falling back to standalone cbuild server.${c.reset}`);
+    }
+
     const srv = await startServer(opts.root, {
       host: opts.host,
-      port: opts.port,
+      port: opts.port ?? 4173,
       logDir: opts.logDir,
     });
-    console.log(`${c.bold}${c.cyan}cbuild Control Plane${c.reset} listening on ${c.bold}${srv.url}${c.reset}`);
+    console.log(`${c.bold}${c.cyan}cbuild Control Plane (standalone)${c.reset} listening on ${c.bold}${srv.url}${c.reset}`);
     console.log(`${c.dim}Press Ctrl+C to stop.${c.reset}`);
     const shutdown = async () => {
       console.log('\nShutting down cbuild server...');
@@ -274,6 +372,25 @@ async function main() {
     return;
   }
 
+  // Resolve execution backend (Deep Screen daemon vs. local Node child_process)
+  let dscrClient = null;
+  if (runOpts.executor === 'dscr' || runOpts.executor === 'auto') {
+    const candidate = new DscrClient({ url: runOpts.dscrUrl || undefined });
+    const health = await candidate.health();
+    if (health?.ok && health.authenticated) {
+      dscrClient = candidate;
+      if (!runOpts.json) {
+        console.log(`${c.dim}[cbuild] Using Deep Screen execution backend (${candidate.baseUrl})${c.reset}`);
+      }
+    } else if (runOpts.executor === 'dscr') {
+      throw new Error(
+        `--executor dscr requested, but Deep Screen daemon is unreachable or unauthenticated at ${candidate.baseUrl}`
+      );
+    }
+  } else if (runOpts.executor !== 'local') {
+    throw new Error(`Invalid --executor "${runOpts.executor}". Expected: auto | dscr | local`);
+  }
+
   const runId = makeRunId(requestedTasks);
   const logStore = new RunLogStore(opts.root, runId, {
     logDir: runOpts.logDir,
@@ -288,6 +405,8 @@ async function main() {
     rootDir: opts.root,
     gitSha: git.sha,
     pools: runOpts.pools,
+    dscrClient,
+    dscrGraphId: runOpts.graphId || `cbuild_${runId}`,
   });
 
   const useTui = runOpts.interactive && process.stdout.isTTY && process.stdin.isTTY && !runOpts.json;

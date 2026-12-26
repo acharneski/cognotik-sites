@@ -12,7 +12,10 @@ export function formatStepCommand(step) {
   return [step.cmd, ...(step.args || [])].join(' ');
 }
 
-export async function runStep(step, { cwd, env = {}, dryRun = false, signal, defaultTimeoutMs = 300_000, onChunk }) {
+export async function runStep(
+  step,
+  { cwd, env = {}, dryRun = false, signal, defaultTimeoutMs = 300_000, onChunk, dscrClient = null, dscrMeta = null }
+) {
   const stepCwd = step.cwd || cwd;
   const cmdStr = formatStepCommand(step);
   const timeoutMs = step.timeoutMs ?? defaultTimeoutMs;
@@ -38,6 +41,32 @@ export async function runStep(step, { cwd, env = {}, dryRun = false, signal, def
       errLog(`ERROR: ${err?.stack || err?.message || err}`);
       return { ok: false, code: 1, signal: null };
     }
+  }
+
+  // Deep Screen execution backend: delegate OS process supervision to `dscr` daemon
+  if (dscrClient) {
+    const command = step.shell ? ['bash', '-lc', step.shell] : [step.cmd, ...(step.args || [])];
+    const stepEnv = {
+      AWS_PAGER: '',
+      FORCE_COLOR: process.env.NO_COLOR ? '0' : '1',
+      ...env,
+      ...(step.env || {}),
+    };
+    return dscrClient.runCommandStep({
+      command,
+      cwd: stepCwd,
+      workspace: dscrMeta?.workspace || stepCwd,
+      env: stepEnv,
+      timeoutMs,
+      locks: dscrMeta?.locks || [],
+      graphId: dscrMeta?.graphId || null,
+      intent: {
+        summary: dscrMeta?.summary || cmdStr,
+        tags: dscrMeta?.tags || ['cbuild'],
+      },
+      signal,
+      onChunk,
+    });
   }
 
   return new Promise((resolve) => {
@@ -128,7 +157,7 @@ export async function runStep(step, { cwd, env = {}, dryRun = false, signal, def
 }
 
 export async function runTaskSteps(task, context) {
-  const { dryRun, signal, logStore, onChunk, extraEnv, defaultTimeoutMs } = context;
+  const { dryRun, signal, logStore, onChunk, extraEnv, defaultTimeoutMs, dscrClient, dscrGraphId, rootDir } = context;
 
   for (let i = 0; i < task.steps.length; i++) {
     const step = task.steps[i];
@@ -145,6 +174,16 @@ export async function runTaskSteps(task, context) {
       dryRun,
       signal,
       defaultTimeoutMs: taskDefaultTimeout,
+      dscrClient,
+      dscrMeta: dscrClient
+        ? {
+            workspace: rootDir || task.cwd,
+            graphId: dscrGraphId || null,
+            locks: task.locks || [],
+            summary: `${task.id}: ${step.label || formatStepCommand(step)}`,
+            tags: ['cbuild', `task:${task.task}`, `repo:${task.repoId || task.targetId}`, `target:${task.id}`],
+          }
+        : null,
       onChunk: (streamName, chunk) => {
         const saved = logStore.appendTaskLog(task.id, streamName, chunk);
         onChunk?.(task.id, streamName, saved.redacted, saved.plain);

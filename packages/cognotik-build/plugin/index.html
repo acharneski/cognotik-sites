@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>cbuild Control Plane — Deep Screen Plugin</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>cbuild Control Plane</h1>
+    <span class="pill">Deep Screen Plugin</span>
+    <span id="ws-summary" class="muted">Connecting to Deep Screen...</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="mission">Mission Control</button>
+    <button class="tab" data-view="explorer">Workspace Explorer</button>
+    <button class="tab" data-view="environment">Environment &amp; Ports</button>
+    <button class="tab" data-view="history">Run History</button>
+    <a class="tab" href="/plugins/cbuild/reports/site-map.html" target="_blank">Site Map ↗</a>
+    <a class="tab" href="/_dscr/">Deep Screen Core ↗</a>
+  </div>
+</header>
+
+<main>
+  <div id="auth-gate" class="auth-box hidden">
+    <h2>Authenticate with Deep Screen</h2>
+    <p class="muted">
+      Open the one-time login link printed by <code>dscr daemon start</code>, or paste the OTP / human token below to establish a root session cookie.
+    </p>
+    <div class="row" style="margin-top:12px;">
+      <input id="auth-input" type="password" placeholder="dscr_otp_... or dscr_human_..." style="flex:1;" />
+      <button id="btn-auth-login" class="btn primary">Sign In</button>
+    </div>
+    <p id="auth-error" class="muted" style="color:var(--fail);margin-top:8px;"></p>
+  </div>
+
+  <div id="app-shell">
+    <!-- VIEW 1: MISSION CONTROL -->
+    <section id="view-mission" class="view active">
+      <div class="card">
+        <div class="card-head">
+          <h2>Run Launcher (Native Deep Screen DAG)</h2>
+          <div class="row">
+            <button class="btn" id="preset-fix-build">Preset: Fixup + Build</button>
+            <button class="btn" id="preset-dry-deploy">Preset: Dry-Run Deploy</button>
+            <button class="btn" id="preset-validate">Preset: Validate All</button>
+          </div>
+        </div>
+        <div class="card-body" style="display:grid;gap:12px;">
+          <div class="chips" id="task-chips"></div>
+          <div class="row">
+            <input type="text" id="opt-only" placeholder="--only (comma-separated, e.g. Tools,Games)" />
+            <input type="text" id="opt-skip" placeholder="--skip (comma-separated)" />
+            <label class="chk"><input type="checkbox" id="opt-changed" /> --changed</label>
+            <label class="chk"><input type="checkbox" id="opt-dry-run" /> --dry-run</label>
+            <label class="chk"><input type="checkbox" id="opt-no-recurse" /> --no-recurse</label>
+            <button class="btn" id="btn-plan">Preview Plan</button>
+            <button class="btn primary" id="btn-run">Run on Deep Screen</button>
+          </div>
+          <div id="plan-preview" class="muted"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="status-bar">
+            <h2 id="run-title">No Active Run</h2>
+            <span id="run-counts" class="muted"></span>
+          </div>
+          <div class="row">
+            <button class="btn" id="btn-pause" disabled>Pause</button>
+            <button class="btn" id="btn-resume" disabled>Resume</button>
+            <button class="btn danger" id="btn-cancel" disabled>Cancel</button>
+            <button class="btn warn" id="btn-retry" disabled>Retry Failed</button>
+            <button class="btn danger hidden" id="btn-handoff">Copy Failure Handoff</button>
+            <a class="btn" id="btn-export" href="/api/v1/export" target="_blank">Audit JSON</a>
+          </div>
+        </div>
+        <div class="card-body" style="display:grid;gap:12px;">
+          <div class="pools" id="pool-gauges"></div>
+          <div class="split">
+            <div class="card">
+              <div class="card-head">
+                <h2>Operations</h2>
+                <input type="search" id="task-search" placeholder="Filter operations..." style="min-width:160px;" />
+              </div>
+              <div class="task-list" id="task-list">
+                <div class="card-body muted">Launch a run or select one from Run History.</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2 id="log-title">Execution Output</h2>
+                <div class="row">
+                  <button class="btn" id="btn-refresh-log" disabled>Refresh Log</button>
+                  <button class="btn danger" id="btn-cancel-op" disabled>Cancel Op</button>
+                  <button class="btn" id="btn-retry-op" disabled>Retry Op</button>
+                </div>
+              </div>
+              <pre class="terminal" id="log-terminal">Select an operation to inspect its live stdout/stderr stream from Deep Screen.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: WORKSPACE EXPLORER -->
+    <section id="view-explorer" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>Discovered Workspace (via <code>cbuild graph --json</code> on Deep Screen)</h2>
+          <div class="row">
+            <input type="search" id="explorer-search" placeholder="Filter repos or modules..." />
+            <button class="btn primary" id="btn-refresh-ws">Refresh Discovery</button>
+          </div>
+        </div>
+        <div class="card-body" style="display:grid;gap:16px;">
+          <div>
+            <h3 style="margin:0 0 8px;">Git Repositories</h3>
+            <div style="overflow:auto;max-height:300px;">
+              <table>
+                <thead><tr><th>Repo</th><th>Branch</th><th>Status</th><th>Modules</th><th>Action</th></tr></thead>
+                <tbody id="repos-tbody"><tr><td colspan="5" class="muted">Click Refresh Discovery to scan workspace.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;">Build Modules</h3>
+            <div style="overflow:auto;max-height:340px;">
+              <table>
+                <thead><tr><th>Module</th><th>Repo</th><th>Ecosystems</th><th>Role</th><th>Action</th></tr></thead>
+                <tbody id="modules-tbody"><tr><td colspan="5" class="muted">Click Refresh Discovery to scan workspace.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ENVIRONMENT & PORTS -->
+    <section id="view-environment" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live OS Processes &amp; Listening Ports (<code>/api/v1/environment</code>)</h2>
+          <button class="btn primary" id="btn-refresh-env">Refresh Environment</button>
+        </div>
+        <div class="card-body" style="display:grid;gap:16px;">
+          <div>
+            <h3 style="margin:0 0 8px;">Active Supervised Executions</h3>
+            <table>
+              <thead><tr><th>Exec ID</th><th>PID</th><th>Command</th><th>Ports</th><th>Intent</th></tr></thead>
+              <tbody id="env-active-tbody"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody>
+            </table>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;">External OS Processes in Workspace</h3>
+            <table>
+              <thead><tr><th>PID</th><th>Name</th><th>Listening Ports</th><th>Command</th></tr></thead>
+              <tbody id="env-ext-tbody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: RUN HISTORY -->
+    <section id="view-history" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>Build Runs (<code>/api/v1/graphs?tag=cbuild</code>)</h2>
+          <button class="btn primary" id="btn-refresh-history">Refresh History</button>
+        </div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Graph / Run ID</th><th>Updated</th><th>Total</th><th>Breakdown</th><th>Action</th></tr></thead>
+            <tbody id="history-tbody"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

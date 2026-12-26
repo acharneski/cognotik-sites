@@ -1,0 +1,25 @@
+{
+  "schema_version": "dscr-plugin/1",
+  "id": "cbuild",
+  "name": "cbuild Control Plane",
+  "version": "1.0.0",
+  "description": "Unified Cognotik monorepo build, deploy, demo, commit, and crawl dashboard hosted on Deep Screen.",
+  "entry": "index.html",
+  "spa_fallback": true,
+  "nav": {
+    "label": "Build & Deploy",
+    "order": 10
+  },
+  "static_mounts": [
+    {
+      "url_prefix": "reports",
+      "rel_dir": "../../../reports"
+    }
+  ],
+  "config": {
+    "cbuild_bin_candidates": [
+      "packages/cognotik-build/bin/cbuild.mjs",
+      ".cognotik-build/bin/cbuild.mjs"
+    ]
+  }
+}

@@ -11,6 +11,8 @@ import {
   RunLogStore,
   renderHtmlReport,
   startServer,
+  computeBundleFingerprint,
+  compilePlanToBulkGraph,
 } from '../lib/index.mjs';
 import { redactSecrets } from '../lib/utils.mjs';
 
@@ -281,4 +283,38 @@ test('hosted realtime server serves UI, enforces token auth, plans, and runs dry
     await srv.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('Deep Screen plugin assets are bundled and compilePlanToBulkGraph maps DAG + locks', async () => {
+  const bundle = computeBundleFingerprint();
+  assert.ok(bundle.files.includes('plugin/dscr-plugin.json'));
+  assert.ok(bundle.files.includes('plugin/index.html'));
+  assert.ok(bundle.files.includes('plugin/app.js'));
+
+  const tmp = makeTempDir();
+  fs.mkdirSync(path.join(tmp, '.git'));
+  fs.writeFileSync(
+    path.join(tmp, 'package.json'),
+    JSON.stringify({ name: 'root-pkg', scripts: { build: 'echo root-build' } })
+  );
+  const ws = await discoverWorkspace(tmp, { recurse: true, includeGitStatus: false });
+  const distPlan = createPlan(ws, ['distribute'], {});
+  // Verify distribute emits an OS command (no in-process fn)
+  assert.equal(distPlan.length, 1);
+  assert.equal(typeof distPlan[0].steps[0].fn, 'undefined');
+  assert.ok(distPlan[0].steps[0].cmd);
+  assert.ok(distPlan[0].steps[0].args.includes('_internal'));
+
+  const buildPlan = createPlan(ws, ['build'], {});
+  const bulk = compilePlanToBulkGraph(buildPlan, {
+    graphId: 'cbuild_unit_test',
+    workspace: tmp,
+    dryRun: true,
+  });
+  assert.equal(bulk.graph_id, 'cbuild_unit_test');
+  assert.equal(bulk.nodes.length, 1);
+  assert.ok(bulk.nodes[0].operation.locks.includes('pool:cpu'));
+  assert.ok(bulk.nodes[0].operation.intent.tags.includes('cbuild'));
+
+  fs.rmSync(tmp, { recursive: true, force: true });
 });

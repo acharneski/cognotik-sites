@@ -61,9 +61,68 @@ else
 fi
 `;
 
+export function syncDistributeTarget(targetAbsPath, options = {}) {
+  const checkOnly = Boolean(options.checkOnly || options.check);
+  const force = Boolean(options.force);
+  const log = options.log || ((m) => console.log(m));
+  const errLog = options.errLog || ((m) => console.error(m));
+  const repoLabel = options.repoId || path.basename(targetAbsPath);
+  const bundle = computeBundleFingerprint();
+  const targetDir = path.join(targetAbsPath, '.cognotik-build');
+  const versionPath = path.join(targetDir, 'version.json');
+  const existing = readJsonSafe(versionPath);
+
+  if (checkOnly) {
+    if (!existing) {
+      errLog(`[distribute] MISSING .cognotik-build/version.json in ${repoLabel}`);
+      return { ok: false, code: 1 };
+    }
+    if (existing.sha256 !== bundle.sha256) {
+      errLog(
+        `[distribute] DRIFT in ${repoLabel}: found ${existing.version}@${existing.sha256}, expected ${bundle.version}@${bundle.sha256}`
+      );
+      return { ok: false, code: 1 };
+    }
+    log(`[distribute] OK ${repoLabel} (${existing.version}@${existing.sha256})`);
+    return { ok: true, code: 0 };
+  }
+
+  if (existing && existing.sha256 === bundle.sha256 && !force) {
+    log(`[distribute] Up to date: ${repoLabel} (${bundle.version}@${bundle.sha256})`);
+    return { ok: true, code: 0 };
+  }
+
+  if (fileExists(targetDir)) {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+  }
+  for (const rel of bundle.files) {
+    const src = path.join(PACKAGE_ROOT, rel);
+    const dst = path.join(targetDir, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
+    if (rel.endsWith('cbuild.mjs')) {
+      fs.chmodSync(dst, 0o755);
+    }
+  }
+  const manifest = {
+    name: '@cognotik/build',
+    version: bundle.version,
+    sha256: bundle.sha256,
+    fileCount: bundle.fileCount,
+    distributedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(versionPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  const shimPath = path.join(targetAbsPath, 'cbuild');
+  fs.writeFileSync(shimPath, CBUILD_SHIM, 'utf8');
+  fs.chmodSync(shimPath, 0o755);
+  log(`[distribute] Synced ${bundle.fileCount} files + ./cbuild shim to ${repoLabel}/.cognotik-build (${bundle.version}@${bundle.sha256})`);
+  return { ok: true, code: 0 };
+}
+
 export function buildDistributeTasks(ws, selectedRepos, options = {}) {
   const checkOnly = Boolean(options.check);
   const bundle = computeBundleFingerprint();
+  const cbuildBin = path.join(PACKAGE_ROOT, 'bin', 'cbuild.mjs');
   const tasks = [];
 
   for (const repo of selectedRepos) {
@@ -91,8 +150,9 @@ export function buildDistributeTasks(ws, selectedRepos, options = {}) {
       continue;
     }
 
-    const targetDir = path.join(repo.absPath, '.cognotik-build');
-    const versionPath = path.join(targetDir, 'version.json');
+    const args = [cbuildBin, '_internal', 'distribute-sync', '--target', repo.absPath, '--repo-id', repo.id];
+    if (checkOnly) args.push('--check');
+    if (options.force) args.push('--force');
 
     tasks.push({
       id,
@@ -107,55 +167,8 @@ export function buildDistributeTasks(ws, selectedRepos, options = {}) {
           label: checkOnly
             ? `check .cognotik-build (${bundle.version}@${bundle.sha256})`
             : `sync .cognotik-build (${bundle.version}@${bundle.sha256})`,
-          fn: async ({ log, errLog }) => {
-            const existing = readJsonSafe(versionPath);
-            if (checkOnly) {
-              if (!existing) {
-                errLog(`[distribute] MISSING .cognotik-build/version.json in ${repo.id}`);
-                return { ok: false, code: 1 };
-              }
-              if (existing.sha256 !== bundle.sha256) {
-                errLog(
-                  `[distribute] DRIFT in ${repo.id}: found ${existing.version}@${existing.sha256}, expected ${bundle.version}@${bundle.sha256}`
-                );
-                return { ok: false, code: 1 };
-              }
-              log(`[distribute] OK ${repo.id} (${existing.version}@${existing.sha256})`);
-              return { ok: true, code: 0 };
-            }
-
-            if (existing && existing.sha256 === bundle.sha256 && !options.force) {
-              log(`[distribute] Up to date: ${repo.id} (${bundle.version}@${bundle.sha256})`);
-              return { ok: true, code: 0 };
-            }
-
-            // Clean and copy bundle files
-            if (fileExists(targetDir)) {
-              fs.rmSync(targetDir, { recursive: true, force: true });
-            }
-            for (const rel of bundle.files) {
-              const src = path.join(PACKAGE_ROOT, rel);
-              const dst = path.join(targetDir, rel);
-              fs.mkdirSync(path.dirname(dst), { recursive: true });
-              fs.copyFileSync(src, dst);
-              if (rel.endsWith('cbuild.mjs')) {
-                fs.chmodSync(dst, 0o755);
-              }
-            }
-            const manifest = {
-              name: '@cognotik/build',
-              version: bundle.version,
-              sha256: bundle.sha256,
-              fileCount: bundle.fileCount,
-              distributedAt: new Date().toISOString(),
-            };
-            fs.writeFileSync(versionPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-            const shimPath = path.join(repo.absPath, 'cbuild');
-            fs.writeFileSync(shimPath, CBUILD_SHIM, 'utf8');
-            fs.chmodSync(shimPath, 0o755);
-            log(`[distribute] Synced ${bundle.fileCount} files + ./cbuild shim to ${repo.id}/.cognotik-build (${bundle.version}@${bundle.sha256})`);
-            return { ok: true, code: 0 };
-          },
+          cmd: process.execPath,
+          args,
         },
       ],
       dependsOn: [],

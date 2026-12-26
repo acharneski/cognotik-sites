@@ -123,6 +123,8 @@ export class BuildScheduler extends EventEmitter {
       cliArgs: options.cliArgs || [],
       rootDir: options.rootDir || process.cwd(),
       gitSha: options.gitSha || '',
+      dscrClient: options.dscrClient || null,
+      dscrGraphId: options.dscrGraphId || null,
     };
     this.locks = new LockManager(defaultPoolLimits(options.pools));
     this.paused = false;
@@ -415,6 +417,9 @@ export class BuildScheduler extends EventEmitter {
         signal: ac.signal,
         logStore: this.logStore,
         extraEnv,
+        dscrClient: this.options.dscrClient,
+        dscrGraphId: this.options.dscrGraphId || `cbuild_${this.logStore.runId}`,
+        rootDir: this.options.rootDir,
         onChunk: (taskId, stream, raw, plain) => {
           this.emit('task:log', { taskId, stream, raw, plain });
         },

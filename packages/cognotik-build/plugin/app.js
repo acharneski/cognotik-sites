@@ -4,6 +4,23 @@
  * using the root human session cookie (`dscr_human_session`) and `X-DSCR-Plugin: cbuild`.
  */
 
+import {
+  buildProjectTree,
+  createProjectSelection,
+  isNodeDisabled,
+  isNodeEffectivelySelected,
+  setNodeChecked,
+  selectAllNodes,
+  deselectAllNodes,
+  selectOnlySubtree,
+  expandAllNodes,
+  collapseAllNodes,
+  getSelectionSummary,
+  getSubtreeCounts,
+  computeTreeSkipFilters,
+  computeVisibleIdsForQuery,
+} from './project-tree.js';
+
 const VALID_TASKS = ['install', 'fixup', 'build', 'validate', 'deploy', 'demo', 'commit', 'crawl', 'distribute'];
 
 const state = {
@@ -16,6 +33,9 @@ const state = {
   activeGraph: null,
   selectedOpId: null,
   workspaceData: null,
+  projectTree: null,
+  projectSelection: null,
+  projectPanelOpen: true,
   sse: null,
   pollTimer: null,
 };
@@ -84,9 +104,23 @@ function buildPlanCliArgs() {
   if (tasks.length === 0) tasks.push('build');
   const args = [...tasks, '--plan', '--json'];
   const only = $('opt-only').value.trim();
-  const skip = $('opt-skip').value.trim();
+  const manualSkip = $('opt-skip')
+    .value.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  let treeSkip = [];
+  if (state.projectTree && state.projectSelection) {
+    const res = computeTreeSkipFilters(state.projectTree, state.projectSelection);
+    if (res.noneSelected) {
+      return null;
+    }
+    treeSkip = res.skipFilters;
+  }
+
+  const combinedSkip = [...manualSkip, ...treeSkip];
   if (only) args.push('--only', only);
-  if (skip) args.push('--skip', skip);
+  if (combinedSkip.length > 0) args.push('--skip', combinedSkip.join(','));
   if ($('opt-changed').checked) args.push('--changed');
   if ($('opt-dry-run').checked) args.push('--dry-run');
   if ($('opt-no-recurse').checked) args.push('--no-recurse');
@@ -282,10 +316,172 @@ async function loadSelectedOpLog() {
   }
 }
 
+function renderProjectTree() {
+  const body = $('project-tree-body');
+  const summaryEl = $('project-tree-summary');
+  const panel = $('project-tree-panel');
+  const toggleBtn = $('btn-tree-toggle-panel');
+  const caret = $('project-panel-caret');
+
+  panel.classList.toggle('collapsed', !state.projectPanelOpen);
+  toggleBtn.setAttribute('aria-expanded', String(state.projectPanelOpen));
+  caret.textContent = state.projectPanelOpen ? '▾' : '▸';
+
+  const tree = state.projectTree;
+  const sel = state.projectSelection;
+  if (!tree || !sel) {
+    summaryEl.textContent = 'Loading...';
+    summaryEl.className = 'tree-summary-pill';
+    return;
+  }
+
+  const summary = getSelectionSummary(tree, sel);
+  summaryEl.textContent = `${summary.selected} / ${summary.total} selected`;
+  summaryEl.className = `tree-summary-pill${summary.noneSelected ? ' empty' : !summary.allSelected ? ' filtered' : ''}`;
+
+  const query = $('project-tree-search').value.trim();
+  const visibleIds = computeVisibleIdsForQuery(tree, query);
+  const searchActive = visibleIds !== null;
+
+  body.innerHTML = '';
+  if (tree.roots.length === 0) {
+    body.innerHTML = '<div class="muted" style="padding:8px 10px;">No projects discovered in workspace.</div>';
+    return;
+  }
+
+  const renderNode = (node) => {
+    if (visibleIds && !visibleIds.has(node.id)) return null;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'tree-node';
+
+    const visibleChildren = visibleIds
+      ? node.children.filter((c) => visibleIds.has(c.id))
+      : node.children;
+    const hasChildren = node.children.length > 0;
+    const isExpanded = searchActive ? visibleChildren.length > 0 : sel.expanded.has(node.id);
+    const disabled = isNodeDisabled(tree, sel, node.id);
+    const effective = isNodeEffectivelySelected(tree, sel, node.id);
+
+    const row = document.createElement('div');
+    row.className = `tree-row${disabled ? ' disabled' : ''}`;
+    row.dataset.projectId = node.id;
+
+    if (hasChildren) {
+      const caretBtn = document.createElement('button');
+      caretBtn.type = 'button';
+      caretBtn.className = 'tree-caret-btn';
+      caretBtn.textContent = isExpanded ? '▾' : '▸';
+      caretBtn.setAttribute('aria-label', `${isExpanded ? 'Collapse' : 'Expand'} ${node.id}`);
+      caretBtn.onclick = () => {
+        if (sel.expanded.has(node.id)) sel.expanded.delete(node.id);
+        else sel.expanded.add(node.id);
+        renderProjectTree();
+      };
+      row.appendChild(caretBtn);
+    } else {
+      const spacer = document.createElement('span');
+      spacer.className = 'tree-caret-spacer';
+      row.appendChild(spacer);
+    }
+
+    const labelWrap = document.createElement('label');
+    labelWrap.className = 'tree-label-wrap';
+    labelWrap.title = node.id;
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = effective;
+    cb.disabled = disabled;
+    cb.onchange = () => {
+      setNodeChecked(tree, sel, node.id, cb.checked);
+      renderProjectTree();
+    };
+    labelWrap.appendChild(cb);
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'tree-label mono';
+    labelSpan.textContent = node.label;
+    labelWrap.appendChild(labelSpan);
+
+    if (node.dirty) {
+      const dot = document.createElement('span');
+      dot.className = 'tree-dirty-dot';
+      dot.title = 'Uncommitted git changes';
+      labelWrap.appendChild(dot);
+    }
+
+    row.appendChild(labelWrap);
+
+    const meta = document.createElement('span');
+    meta.className = 'tree-meta';
+
+    if (node.ecosystems.length > 0) {
+      const eco = document.createElement('span');
+      eco.className = 'tree-eco';
+      eco.textContent = node.ecosystems.join(', ');
+      meta.appendChild(eco);
+    }
+
+    if (hasChildren) {
+      const sub = getSubtreeCounts(tree, sel, node.id);
+      const count = document.createElement('span');
+      count.className = 'tree-count';
+      count.textContent = sub.selected === sub.total ? `${sub.total}` : `${sub.selected}/${sub.total}`;
+      count.title = `${sub.selected} of ${sub.total} child projects selected`;
+      meta.appendChild(count);
+    }
+
+    const onlyBtn = document.createElement('button');
+    onlyBtn.type = 'button';
+    onlyBtn.className = 'tree-only-btn';
+    onlyBtn.textContent = 'Only';
+    onlyBtn.title = `Select only ${node.id}${hasChildren ? ' and its children' : ''}`;
+    onlyBtn.onclick = (e) => {
+      e.stopPropagation();
+      selectOnlySubtree(tree, sel, node.id);
+      renderProjectTree();
+    };
+    meta.appendChild(onlyBtn);
+
+    row.appendChild(meta);
+    wrap.appendChild(row);
+
+    if (hasChildren && isExpanded && visibleChildren.length > 0) {
+      const childrenEl = document.createElement('div');
+      childrenEl.className = 'tree-children';
+      for (const child of visibleChildren) {
+        const childEl = renderNode(child);
+        if (childEl) childrenEl.appendChild(childEl);
+      }
+      wrap.appendChild(childrenEl);
+    }
+
+    return wrap;
+  };
+
+  let renderedCount = 0;
+  for (const root of tree.roots) {
+    const el = renderNode(root);
+    if (el) {
+      body.appendChild(el);
+      renderedCount++;
+    }
+  }
+  if (renderedCount === 0) {
+    body.innerHTML = `<div class="muted" style="padding:8px 10px;">No projects matching "${escapeHtml(query)}".</div>`;
+  }
+}
+
 async function previewPlan() {
+  const args = buildPlanCliArgs();
+  if (!args) {
+    $('plan-preview').textContent = 'No projects selected in the project tree.';
+    return;
+  }
   $('plan-preview').textContent = 'Planning via `cbuild --plan --json` on Deep Screen...';
   try {
-    const plan = await runCbuildMetaCommand(buildPlanCliArgs(), 'cbuild plan preview');
+    const plan = await runCbuildMetaCommand(args, 'cbuild plan preview');
     state.lastPlan = plan;
     const runnable = plan.filter((t) => !t.noopReason && t.steps?.length > 0);
     const skipped = plan.length - runnable.length;
@@ -296,9 +492,14 @@ async function previewPlan() {
 }
 
 async function launchRun() {
+  const args = buildPlanCliArgs();
+  if (!args) {
+    $('plan-preview').textContent = 'No projects selected in the project tree.';
+    return;
+  }
   $('plan-preview').textContent = 'Planning & submitting DAG to Deep Screen...';
   try {
-    const plan = await runCbuildMetaCommand(buildPlanCliArgs(), 'cbuild plan for run');
+    const plan = await runCbuildMetaCommand(args, 'cbuild plan for run');
     const dryRun = $('opt-dry-run').checked;
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
     const graphId = `cbuild_${stamp}_${[...state.selectedTasks].join('-') || 'build'}`;
@@ -318,14 +519,25 @@ async function launchRun() {
 
 async function refreshWorkspace() {
   $('ws-summary').textContent = 'Discovering workspace...';
+  if (!state.projectTree) {
+    $('project-tree-body').innerHTML = '<div class="muted" style="padding:8px 10px;">Discovering workspace projects...</div>';
+  }
   try {
     const data = await runCbuildMetaCommand(['graph', '--json'], 'cbuild workspace discovery');
     state.workspaceData = data;
+    state.projectTree = buildProjectTree(data);
+    state.projectSelection = createProjectSelection(state.projectTree, state.projectSelection);
     const dirty = (data.repos || []).filter((r) => r.git?.dirty).length;
     $('ws-summary').textContent = `${data.repos?.length || 0} repos (${dirty} dirty) · ${data.modules?.length || 0} modules`;
+    renderProjectTree();
     renderExplorer();
   } catch (err) {
     $('ws-summary').textContent = `Discovery failed: ${err.message}`;
+    if (!state.projectTree) {
+      $('project-tree-summary').textContent = 'Discovery failed';
+      $('project-tree-summary').className = 'tree-summary-pill empty';
+      $('project-tree-body').innerHTML = `<div class="muted" style="padding:8px 10px;color:var(--fail);">Failed to discover projects: ${escapeHtml(err.message)}</div>`;
+    }
   }
 }
 
@@ -623,6 +835,33 @@ async function init() {
   $('task-search').oninput = renderActiveGraph;
   $('explorer-search').oninput = renderExplorer;
 
+  $('btn-tree-toggle-panel').onclick = () => {
+    state.projectPanelOpen = !state.projectPanelOpen;
+    renderProjectTree();
+  };
+  $('project-tree-search').oninput = renderProjectTree;
+  $('btn-tree-all').onclick = () => {
+    if (!state.projectTree || !state.projectSelection) return;
+    selectAllNodes(state.projectTree, state.projectSelection);
+    renderProjectTree();
+  };
+  $('btn-tree-none').onclick = () => {
+    if (!state.projectTree || !state.projectSelection) return;
+    deselectAllNodes(state.projectTree, state.projectSelection);
+    renderProjectTree();
+  };
+  $('btn-tree-expand').onclick = () => {
+    if (!state.projectTree || !state.projectSelection) return;
+    expandAllNodes(state.projectTree, state.projectSelection);
+    renderProjectTree();
+  };
+  $('btn-tree-collapse').onclick = () => {
+    if (!state.projectTree || !state.projectSelection) return;
+    collapseAllNodes(state.projectTree, state.projectSelection, { keepRootExpanded: true });
+    renderProjectTree();
+  };
+  $('btn-tree-refresh').onclick = refreshWorkspace;
+
   $('preset-fix-build').onclick = () => {
     state.selectedTasks = new Set(['fixup', 'build']);
     $('opt-dry-run').checked = false;
@@ -690,6 +929,7 @@ async function init() {
     await refreshPools();
     await refreshHistory();
     connectSse();
+    refreshWorkspace();
     state.pollTimer = setInterval(() => {
       refreshPools();
       if (state.activeGraphId) loadGraph(state.activeGraphId);

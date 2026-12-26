@@ -170,6 +170,9 @@ export function matchesFilter(target, filters) {
   return filters.some((f) => {
     const token = String(f).trim().toLowerCase();
     if (!token) return false;
+    if (token.startsWith('=')) {
+      return hay === token.slice(1);
+    }
     if (token.includes('*')) {
       const re = new RegExp('^' + token.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i');
       return re.test(hay);

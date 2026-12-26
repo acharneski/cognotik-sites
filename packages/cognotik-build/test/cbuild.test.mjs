@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   discoverWorkspace,
+  serializeWorkspace,
   createPlan,
   BuildScheduler,
   RunLogStore,
@@ -14,7 +15,21 @@ import {
   computeBundleFingerprint,
   compilePlanToBulkGraph,
 } from '../lib/index.mjs';
-import { redactSecrets } from '../lib/utils.mjs';
+import { matchesFilter, redactSecrets } from '../lib/utils.mjs';
+import {
+  buildProjectTree,
+  createProjectSelection,
+  isNodeDisabled,
+  isNodeEffectivelySelected,
+  setNodeChecked,
+  selectAllNodes,
+  deselectAllNodes,
+  selectOnlySubtree,
+  getSelectionSummary,
+  getSubtreeCounts,
+  computeTreeSkipFilters,
+  computeVisibleIdsForQuery,
+} from '../plugin/project-tree.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -290,6 +305,7 @@ test('Deep Screen plugin assets are bundled and compilePlanToBulkGraph maps DAG 
   assert.ok(bundle.files.includes('plugin/dscr-plugin.json'));
   assert.ok(bundle.files.includes('plugin/index.html'));
   assert.ok(bundle.files.includes('plugin/app.js'));
+  assert.ok(bundle.files.includes('plugin/project-tree.js'));
 
   const tmp = makeTempDir();
   fs.mkdirSync(path.join(tmp, '.git'));
@@ -317,4 +333,124 @@ test('Deep Screen plugin assets are bundled and compilePlanToBulkGraph maps DAG 
   assert.ok(bulk.nodes[0].operation.intent.tags.includes('cbuild'));
 
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('matchesFilter supports exact =target tokens alongside substring and glob', () => {
+  assert.equal(matchesFilter('Tools', ['=Tools']), true);
+  assert.equal(matchesFilter('Tools/tools/Rotor', ['=Tools']), false);
+  assert.equal(matchesFilter('other-tools', ['=Tools']), false);
+  assert.equal(matchesFilter('Tools/tools/Rotor', ['Tools/*']), true);
+  assert.equal(matchesFilter('other/Tools/x', ['Tools/*']), false);
+  assert.equal(matchesFilter('Tools/tools/Rotor', ['rotor']), true);
+});
+
+test('project tree defaults to all checked, unchecking parent disables children, and computes exact skip filters', async () => {
+  const fixture = {
+    repos: [
+      { id: '.', git: { dirty: false } },
+      { id: 'Tools', git: { dirty: true } },
+      { id: 'Tools/tools/Rotor', git: { dirty: false } },
+      { id: 'Games', git: { dirty: false } },
+    ],
+    modules: [
+      { id: '.', name: 'root', parentModuleId: null, repoId: '.', ecosystems: ['node'] },
+      { id: 'Tools', name: 'tools', parentModuleId: '.', repoId: 'Tools', ecosystems: ['node'] },
+      { id: 'Tools/tools/Rotor', name: 'rotor', parentModuleId: 'Tools', repoId: 'Tools/tools/Rotor', ecosystems: ['node'] },
+      { id: 'Tools/tools/Rotor/e2e', name: 'rotor-e2e', parentModuleId: 'Tools/tools/Rotor', repoId: 'Tools/tools/Rotor', ecosystems: ['e2e-demo'] },
+      { id: 'Games', name: 'games', parentModuleId: '.', repoId: 'Games', ecosystems: ['node'] },
+      { id: 'Games/server', name: 'games-server', parentModuleId: 'Games', repoId: 'Games', ecosystems: ['rust'] },
+    ],
+  };
+
+  const tree = buildProjectTree(fixture);
+  const sel = createProjectSelection(tree);
+
+  // Defaults to all checked, depth-0 expanded
+  assert.equal(tree.roots.length, 1);
+  assert.equal(tree.roots[0].id, '.');
+  assert.equal(sel.expanded.has('.'), true);
+  assert.equal(sel.expanded.has('Tools'), false);
+  assert.deepEqual(getSelectionSummary(tree, sel), {
+    total: 6,
+    selected: 6,
+    excluded: 0,
+    allSelected: true,
+    noneSelected: false,
+  });
+  assert.deepEqual(computeTreeSkipFilters(tree, sel), { noneSelected: false, skipFilters: [] });
+
+  // Unchecking a child individually disables its own descendants
+  assert.equal(setNodeChecked(tree, sel, 'Tools/tools/Rotor', false), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor'), false);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Tools/tools/Rotor'), false);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor/e2e'), true);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Tools/tools/Rotor/e2e'), false);
+  // Toggling a disabled child is ignored
+  assert.equal(setNodeChecked(tree, sel, 'Tools/tools/Rotor/e2e', false), false);
+
+  // Unchecking parent `Tools` disables all its descendants
+  assert.equal(setNodeChecked(tree, sel, 'Tools', false), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor'), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor/e2e'), true);
+  assert.deepEqual(getSubtreeCounts(tree, sel, 'Tools'), { total: 2, selected: 0 });
+  assert.deepEqual(computeTreeSkipFilters(tree, sel), {
+    noneSelected: false,
+    skipFilters: ['=Tools', 'Tools/*'],
+  });
+
+  // Re-checking `Tools` re-enables `Rotor`, which remains unchecked and keeps `Rotor/e2e` disabled
+  assert.equal(setNodeChecked(tree, sel, 'Tools', true), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor'), false);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Tools/tools/Rotor'), false);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor/e2e'), true);
+  assert.deepEqual(computeTreeSkipFilters(tree, sel), {
+    noneSelected: false,
+    skipFilters: ['=Tools/tools/Rotor', 'Tools/tools/Rotor/*'],
+  });
+
+  // Unchecking root disables everything -> noneSelected
+  assert.equal(setNodeChecked(tree, sel, '.', false), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Games'), true);
+  assert.equal(isNodeDisabled(tree, sel, 'Games/server'), true);
+  assert.deepEqual(computeTreeSkipFilters(tree, sel), { noneSelected: true, skipFilters: [] });
+
+  // selectOnlySubtree selects ancestor chain + target + descendants
+  selectOnlySubtree(tree, sel, 'Games');
+  assert.equal(isNodeEffectivelySelected(tree, sel, '.'), true);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Games'), true);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Games/server'), true);
+  assert.equal(isNodeEffectivelySelected(tree, sel, 'Tools'), false);
+  assert.equal(isNodeDisabled(tree, sel, 'Tools/tools/Rotor'), true);
+
+  // Search query includes matching nodes and their ancestors
+  const visible = computeVisibleIdsForQuery(tree, 'rust');
+  assert.deepEqual([...visible].sort(), ['.', 'Games', 'Games/server']);
+
+  // Select all / deselect all
+  deselectAllNodes(tree, sel);
+  assert.equal(getSelectionSummary(tree, sel).noneSelected, true);
+  selectAllNodes(tree, sel);
+  assert.equal(getSelectionSummary(tree, sel).allSelected, true);
+
+  // Integration with discoverWorkspace + createPlan: unchecking Games excludes Games/* from plan
+  const ws = await discoverWorkspace(UBERREPO_ROOT, { recurse: true, includeGitStatus: false });
+  const wsTree = buildProjectTree(serializeWorkspace(ws));
+  const wsSel = createProjectSelection(wsTree);
+  setNodeChecked(wsTree, wsSel, 'Games', false);
+  const { noneSelected, skipFilters } = computeTreeSkipFilters(wsTree, wsSel);
+  assert.equal(noneSelected, false);
+  assert.ok(skipFilters.includes('=Games'));
+  assert.ok(skipFilters.includes('Games/*'));
+
+  const plan = createPlan(ws, ['build'], { skip: skipFilters });
+  assert.ok(plan.length > 0, 'non-Games build tasks remain');
+  assert.equal(
+    plan.some((t) => t.targetId === 'Games' || t.targetId.startsWith('Games/')),
+    false,
+    'Games and all child projects must be excluded from plan'
+  );
+  assert.ok(
+    plan.some((t) => t.targetId === 'Tools' || t.targetId.startsWith('Tools/')),
+    'Tools projects remain in plan'
+  );
 });

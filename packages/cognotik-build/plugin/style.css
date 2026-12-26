@@ -186,3 +186,193 @@ th { color: var(--muted); font-size: 11px; text-transform: uppercase; background
   align-items: center;
   font-size: 12px;
 }
+.btn-sm {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.project-tree-panel {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.project-tree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.project-tree-panel.collapsed .project-tree-head {
+  border-bottom: none;
+}
+.project-tree-panel.collapsed .project-tree-body {
+  display: none;
+}
+.tree-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.tree-panel-toggle:hover {
+  color: var(--accent);
+}
+.tree-summary-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pass) 16%, var(--panel));
+  color: var(--pass);
+  border: 1px solid color-mix(in srgb, var(--pass) 35%, transparent);
+}
+.tree-summary-pill.filtered {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tree-summary-pill.empty {
+  background: color-mix(in srgb, var(--fail) 18%, var(--panel));
+  color: #ff8e88;
+  border-color: color-mix(in srgb, var(--fail) 40%, transparent);
+}
+.project-tree-controls {
+  gap: 6px;
+}
+.project-tree-controls input[type="search"] {
+  min-width: 150px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.project-tree-body {
+  max-height: 260px;
+  overflow: auto;
+  padding: 6px 8px;
+}
+.tree-node {
+  user-select: none;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+.tree-row:hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.tree-row.disabled {
+  opacity: 0.45;
+}
+.tree-row.disabled .tree-label-wrap {
+  cursor: not-allowed;
+}
+.tree-caret-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.tree-caret-btn:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.tree-caret-spacer {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.tree-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-width: 0;
+}
+.tree-label-wrap input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tree-label-wrap input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+.tree-label {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.tree-count {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.tree-eco {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+}
+.tree-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--block);
+  flex-shrink: 0;
+}
+.tree-only-btn {
+  opacity: 0;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tree-row:hover .tree-only-btn,
+.tree-only-btn:focus {
+  opacity: 1;
+}
+.tree-only-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tree-children {
+  margin-left: 15px;
+  padding-left: 8px;
+  border-left: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
